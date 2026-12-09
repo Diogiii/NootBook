@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -103,12 +105,14 @@ fun NotaCard(
     onCopyClick: (() -> Unit)? = null,
     onShareClick: (() -> Unit)? = null,
     onEditClick: (() -> Unit)? = null,
-    onDeleteClick: (() -> Unit)? = null
+    onDeleteClick: (() -> Unit)? = null,
+    onResetLecturasClick: (() -> Unit)? = null
 ) {
     val nota = notaConLibro.nota
     val libro = notaConLibro.libro
     var menuExpanded by remember(nota.id) { mutableStateOf(false) }
     var mostrarConfirmacionBorrar by remember(nota.id) { mutableStateOf(false) }
+    var mostrarConfirmacionRestablecer by remember(nota.id) { mutableStateOf(false) }
 
     val fechaFormateada = SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("es-ES"))
         .format(Date(nota.creadoEn))
@@ -147,11 +151,13 @@ fun NotaCard(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
+                val endPaddingCabecera = if (!nota.tipo.isNullOrBlank()) 84.dp else 0.dp
+
                 // Cabecera (Portada, Título y Autor)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(end = 48.dp),
+                        .padding(end = endPaddingCabecera),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -183,18 +189,24 @@ fun NotaCard(
                         }
                     }
 
-                    Column {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Text(
                             text = libro.titulo,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = NootBookInk
+                            color = NootBookInk,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         libro.autor?.let { autor ->
                             Text(
                                 text = autor,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = NootBookMuted
+                                color = NootBookMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -308,7 +320,7 @@ fun NotaCard(
                             }
                         }
 
-                        if (onEditClick != null || onDeleteClick != null) {
+                        if (onEditClick != null || onDeleteClick != null || onResetLecturasClick != null) {
                             Box {
                                 Box(
                                     modifier = Modifier
@@ -331,6 +343,30 @@ fun NotaCard(
                                     containerColor = NootBookWhite,
                                     shape = RoundedCornerShape(14.dp)
                                 ) {
+                                    if (onResetLecturasClick != null) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "Restablecer lecturas",
+                                                    color = NootBookInk,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Restore,
+                                                    contentDescription = null,
+                                                    tint = NootBookInk,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            onClick = {
+                                                menuExpanded = false
+                                                mostrarConfirmacionRestablecer = true
+                                            }
+                                        )
+                                    }
+
                                     if (onEditClick != null) {
                                         DropdownMenuItem(
                                             text = {
@@ -391,7 +427,7 @@ fun NotaCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = 8.dp, y = 16.dp)
+                    .offset(x = 12.dp, y = 16.dp)
                     .clip(RibbonTailShape(notchSize = 8.dp))
                     .background(colorEtiqueta)
                     .padding(start = 10.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
@@ -440,6 +476,46 @@ fun NotaCard(
             dismissButton = {
                 TextButton(
                     onClick = { mostrarConfirmacionBorrar = false }
+                ) {
+                    Text("Cancelar", color = NootBookMuted)
+                }
+            }
+        )
+    }
+
+    if (mostrarConfirmacionRestablecer && onResetLecturasClick != null) {
+        AlertDialog(
+            onDismissRequest = { mostrarConfirmacionRestablecer = false },
+            containerColor = NootBookWhite,
+            title = {
+                Text(
+                    text = "Restablecer lecturas",
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookInk
+                )
+            },
+            text = {
+                Text(
+                    text = "¿Seguro que quieres volver a poner a cero el contador de lecturas de esta nota?",
+                    color = NootBookInk
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarConfirmacionRestablecer = false
+                        onResetLecturasClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NootBookBlue
+                    )
+                ) {
+                    Text("Restablecer", color = NootBookWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { mostrarConfirmacionRestablecer = false }
                 ) {
                     Text("Cancelar", color = NootBookMuted)
                 }

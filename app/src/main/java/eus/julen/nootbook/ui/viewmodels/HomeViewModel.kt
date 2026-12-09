@@ -78,6 +78,12 @@ class HomeViewModel(
         }
     }
 
+    fun restablecerLecturas(item: NotaConLibro) {
+        viewModelScope.launch {
+            notaActions.restablecerLecturas(item.nota)
+        }
+    }
+
     fun alternarFavorito(item: NotaConLibro) {
         viewModelScope.launch {
             notaActions.alternarFavorito(item.nota)

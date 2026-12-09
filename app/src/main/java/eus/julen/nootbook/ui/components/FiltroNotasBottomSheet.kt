@@ -17,11 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -31,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -47,16 +43,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import eus.julen.nootbook.ui.theme.TagCita
-import eus.julen.nootbook.ui.theme.TagPensamiento
-import eus.julen.nootbook.ui.theme.TagPregunta
-import eus.julen.nootbook.ui.theme.TagResumen
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
+import eus.julen.nootbook.ui.theme.TagCita
+import eus.julen.nootbook.ui.theme.TagPensamiento
+import eus.julen.nootbook.ui.theme.TagPregunta
+import eus.julen.nootbook.ui.theme.TagResumen
 import eus.julen.nootbook.ui.viewmodels.FechaEscrituraOption
 import eus.julen.nootbook.ui.viewmodels.FiltrosNotasState
 import eus.julen.nootbook.ui.viewmodels.OrdenNotasOption
@@ -69,13 +65,11 @@ fun FiltrosNotasBottomSheet(
     sheetState: SheetState,
     filtrosActuales: FiltrosNotasState,
     totalNotasFiltradas: Int,
-    listaCapitulos: List<String> = emptyList(),
     onDismissRequest: () -> Unit,
     onAplicarFiltros: (FiltrosNotasState) -> Unit,
     onRestablecerFiltros: () -> Unit
 ) {
     var state by remember(filtrosActuales) { mutableStateOf(filtrosActuales) }
-    var expandedCapitulos by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -157,67 +151,7 @@ fun FiltrosNotasBottomSheet(
                     }
                 }
 
-                // 2. CAPÍTULO (Habilitado sólo si hay capítulo/libro activo)
-                Column {
-                    SeccionTitulo("CAPÍTULO")
-                    Text(
-                        text = "Aparece al elegir un solo libro",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NootBookMuted,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-
-                    Box {
-                        OutlinedCard(
-                            onClick = { expandedCapitulos = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = state.capituloSeleccionado ?: "Todos los capítulos",
-                                    color = NootBookInk,
-                                    fontSize = 14.sp
-                                )
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    tint = NootBookMuted
-                                )
-                            }
-                        }
-
-                        DropdownMenu(
-                            expanded = expandedCapitulos,
-                            onDismissRequest = { expandedCapitulos = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Todos los capítulos") },
-                                onClick = {
-                                    state = state.copy(capituloSeleccionado = null)
-                                    expandedCapitulos = false
-                                }
-                            )
-                            listaCapitulos.forEach { cap ->
-                                DropdownMenuItem(
-                                    text = { Text("Capítulo $cap") },
-                                    onClick = {
-                                        state = state.copy(capituloSeleccionado = cap)
-                                        expandedCapitulos = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 3. FECHA DE ESCRITURA
+                // 2. FECHA DE ESCRITURA
                 SeccionTitulo("FECHA DE ESCRITURA")
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -243,7 +177,7 @@ fun FiltrosNotasBottomSheet(
                     }
                 }
 
-                // 4. VECES LEÍDA
+                // 3. VECES LEÍDA
                 SeccionTitulo("VECES LEÍDA")
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -266,7 +200,7 @@ fun FiltrosNotasBottomSheet(
                     }
                 }
 
-                // 5. SOLO FAVORITAS (SWITCH)
+                // 4. SOLO FAVORITAS (SWITCH)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -290,7 +224,7 @@ fun FiltrosNotasBottomSheet(
                     )
                 }
 
-                // 6. ORDENAR POR
+                // 5. ORDENAR POR
                 SeccionTitulo("ORDENAR POR")
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

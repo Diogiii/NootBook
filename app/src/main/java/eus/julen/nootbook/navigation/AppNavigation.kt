@@ -169,6 +169,9 @@ fun AppNavigation() {
                     },
                     onEditarNotaClick = { notaId ->
                         navController.navigate("${NootBookRoutes.ADD_EDIT_NOTA}?notaId=$notaId")
+                    },
+                    onLibroClick = { libroId ->
+                        navController.navigate("${NootBookRoutes.FICHA_LIBRO}/$libroId")
                     }
                 )
             }

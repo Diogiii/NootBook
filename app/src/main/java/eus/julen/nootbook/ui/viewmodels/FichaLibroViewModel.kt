@@ -163,6 +163,12 @@ class FichaLibroViewModel(
         }
     }
 
+    fun restablecerLecturasNota(item: NotaConLibro) {
+        viewModelScope.launch {
+            notaActions.restablecerLecturas(item.nota)
+        }
+    }
+
     fun alternarFavoritoNota(item: NotaConLibro) {
         viewModelScope.launch {
             notaActions.alternarFavorito(item.nota)

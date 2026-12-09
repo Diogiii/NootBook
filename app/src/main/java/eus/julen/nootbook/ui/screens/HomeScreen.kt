@@ -79,7 +79,8 @@ fun HomeScreen(
     onAddNotaLibroClick: (Int) -> Unit = {},
     onRegistrarSesionClick: (Libro) -> Unit = {},
     onEditarLibroClick: (Int) -> Unit = {},
-    onEditarNotaClick: (Int) -> Unit = {}
+    onEditarNotaClick: (Int) -> Unit = {},
+    onLibroClick: (Int) -> Unit = {}
 ) {
     val notasConLibro by viewModel.notasUiState.collectAsStateWithLifecycle()
     val librosLeyendo by viewModel.librosLeyendoUiState.collectAsStateWithLifecycle()
@@ -179,6 +180,7 @@ fun HomeScreen(
                 val libro = librosLeyendo[page]
                 LibroLeyendoCard(
                     libro = libro,
+                    onLibroClick = { onLibroClick(libro.id) },
                     onRegistrarSesionClick = {
                         libroParaSesion = libro
                         onRegistrarSesionClick(libro)
@@ -282,7 +284,8 @@ fun HomeScreen(
                             onTickClick = { viewModel.incrementarLecturas(item) },
                             onFavoritoClick = { viewModel.alternarFavorito(item) },
                             onEditClick = { onEditarNotaClick(item.nota.id) },
-                            onDeleteClick = { viewModel.borrarNota(item.nota.id) }
+                            onDeleteClick = { viewModel.borrarNota(item.nota.id) },
+                            onResetLecturasClick = { viewModel.restablecerLecturas(item) }
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                     }

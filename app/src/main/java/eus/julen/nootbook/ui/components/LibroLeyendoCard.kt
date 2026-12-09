@@ -69,7 +69,8 @@ fun LibroLeyendoCard(
     onAddNotaClick: () -> Unit,
     onEditarLibroClick: () -> Unit,
     onPausarClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLibroClick: () -> Unit = {}
 ) {
     val (textoProgreso, progresoFloat) = calcularProgresoLibro(libro)
     val subtitulo = listOfNotNull(
@@ -103,6 +104,7 @@ fun LibroLeyendoCard(
                         .aspectRatio(0.68f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(NootBookBlue)
+                        .clickable { onLibroClick() }
                 ) {
                     if (!libro.portadaUri.isNullOrBlank()) {
                         AsyncImage(
@@ -158,6 +160,7 @@ fun LibroLeyendoCard(
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 4.dp)
+                                .clickable { onLibroClick() }
                         )
 
                         // Botón de 3 puntos + Menú desplegable anclado

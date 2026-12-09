@@ -146,6 +146,12 @@ class NotasViewModel(
         }
     }
 
+    fun restablecerLecturas(notaConLibro: NotaConLibro) {
+        viewModelScope.launch {
+            notaActions.restablecerLecturas(notaConLibro.nota)
+        }
+    }
+
     fun obtenerNotaAleatoria(): NotaConLibro? {
         val listaActual = uiState.value.listaNotas
         return if (listaActual.isNotEmpty()) listaActual.random() else null

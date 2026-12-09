@@ -257,7 +257,8 @@ fun NotasScreen(
                         onTickClick = { viewModel.incrementarLecturas(item) },
                         onFavoritoClick = { viewModel.alternarFavorito(item) },
                         onEditClick = { onEditarNotaClick(item.nota.id) },
-                        onDeleteClick = { viewModel.borrarNota(item.nota.id) }
+                        onDeleteClick = { viewModel.borrarNota(item.nota.id) },
+                        onResetLecturasClick = { viewModel.restablecerLecturas(item) }
                     )
                 }
             }

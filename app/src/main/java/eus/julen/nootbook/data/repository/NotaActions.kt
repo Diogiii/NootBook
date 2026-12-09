@@ -14,6 +14,14 @@ class NotaActions(
         )
     }
 
+    suspend fun restablecerLecturas(nota: Nota) {
+        notaRepository.actualizarNota(
+            nota.copy(
+                lecturasCount = 0
+            )
+        )
+    }
+
     suspend fun alternarFavorito(nota: Nota) {
         notaRepository.actualizarNota(
             nota.copy(

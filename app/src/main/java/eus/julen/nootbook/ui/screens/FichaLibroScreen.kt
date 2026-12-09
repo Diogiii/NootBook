@@ -428,7 +428,8 @@ fun FichaLibroScreen(
                             onTickClick = { viewModel.incrementarLecturasNota(notaItem) },
                             onFavoritoClick = { viewModel.alternarFavoritoNota(notaItem) },
                             onEditClick = { onEditarNotaClick(notaItem.nota.id) },
-                            onDeleteClick = { viewModel.borrarNota(notaItem.nota.id) }
+                            onDeleteClick = { viewModel.borrarNota(notaItem.nota.id) },
+                            onResetLecturasClick = { viewModel.restablecerLecturasNota(notaItem) }
                         )
                     }
                 }
