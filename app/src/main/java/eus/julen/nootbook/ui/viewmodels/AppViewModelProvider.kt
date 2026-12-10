@@ -14,10 +14,13 @@ object AppViewModelProvider {
 
         // HomeViewModel
         initializer {
-            val notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+            val app = NootBookApplication()
+            val notaRepository = NootBookDatabase.getNotaRepository(app)
 
             HomeViewModel(
-                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication()),
+                libroRepository = NootBookDatabase.getLibroRepository(app),
+                lecturaRepository = NootBookDatabase.getLecturaRepository(app),
+                sesionRepository = NootBookDatabase.getSesionRepository(app),
                 notaRepository = notaRepository,
                 notaActions = NotaActions(notaRepository)
             )
@@ -25,46 +28,54 @@ object AppViewModelProvider {
 
         // BibliotecaViewModel
         initializer {
+            val app = NootBookApplication()
             BibliotecaViewModel(
-                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication())
+                libroRepository = NootBookDatabase.getLibroRepository(app)
             )
         }
 
         // NotasViewModel
         initializer {
-            val notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+            val app = NootBookApplication()
+            val notaRepository = NootBookDatabase.getNotaRepository(app)
 
             NotasViewModel(
                 notaRepository = notaRepository,
-                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication()),
+                libroRepository = NootBookDatabase.getLibroRepository(app),
                 notaActions = NotaActions(notaRepository)
             )
         }
 
         // AddEditLibroViewModel
         initializer {
+            val app = NootBookApplication()
             AddEditLibroViewModel(
                 savedStateHandle = createSavedStateHandle(),
-                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication())
+                libroRepository = NootBookDatabase.getLibroRepository(app),
+                lecturaRepository = NootBookDatabase.getLecturaRepository(app)
             )
         }
 
         // AddEditNotaViewModel
         initializer {
+            val app = NootBookApplication()
             AddEditNotaViewModel(
                 savedStateHandle = createSavedStateHandle(),
-                notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication()),
-                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication())
+                notaRepository = NootBookDatabase.getNotaRepository(app),
+                libroRepository = NootBookDatabase.getLibroRepository(app)
             )
         }
 
         // FichaLibroViewModel
         initializer {
-            val notaRepository = NootBookDatabase.getNotaRepository(NootBookApplication())
+            val app = NootBookApplication()
+            val notaRepository = NootBookDatabase.getNotaRepository(app)
 
             FichaLibroViewModel(
                 savedStateHandle = createSavedStateHandle(),
-                libroRepository = NootBookDatabase.getLibroRepository(NootBookApplication()),
+                libroRepository = NootBookDatabase.getLibroRepository(app),
+                lecturaRepository = NootBookDatabase.getLecturaRepository(app),
+                sesionRepository = NootBookDatabase.getSesionRepository(app),
                 notaRepository = notaRepository,
                 notaActions = NotaActions(notaRepository)
             )

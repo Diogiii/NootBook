@@ -2,7 +2,8 @@ package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.ReadingStatus
+import eus.julen.nootbook.data.local.relation.LibroConLecturas
 import eus.julen.nootbook.data.repository.LibroRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,7 +14,7 @@ import java.util.Calendar
 import java.util.TimeZone
 
 data class BibliotecaUiState(
-    val listaLibros: List<Libro> = emptyList(),
+    val listaLibros: List<LibroConLecturas> = emptyList(),
     val filtrosState: FiltroBibliotecaState = FiltroBibliotecaState(),
     val mostrarBottomSheetFiltros: Boolean = false,
     val isLoading: Boolean = false
@@ -27,27 +28,40 @@ class BibliotecaViewModel(
     private val _mostrarBottomSheetFiltros = MutableStateFlow(false)
 
     val uiState: StateFlow<BibliotecaUiState> = combine(
-        libroRepository.obtenerTodos(),
+        libroRepository.obtenerTodosConLecturas(),
         _filtrosState,
         _mostrarBottomSheetFiltros
-    ) { libros, filtros, mostrarFiltros ->
+    ) { librosConLecturas, filtros, mostrarFiltros ->
 
-        val librosFiltrados = libros.filter { libro ->
+        val librosFiltrados = librosConLecturas.filter { item ->
+            val libro = item.libro
+            val lecturas = item.lecturas
+            val ultimaLectura = lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
+            val lecturasCompletadas = lecturas.count { it.estado == ReadingStatus.FINISHED }
+
             // 1. Buscador (Título o Autor)
             val coincideBusqueda = filtros.busquedaQuery.isBlank() ||
                     libro.titulo.contains(filtros.busquedaQuery, ignoreCase = true) ||
                     (libro.autor?.contains(filtros.busquedaQuery, ignoreCase = true) == true)
 
-            // 2. Estado (si se filtra por TERMINADO, también incluye libros en relectura)
+            // 2. Estado (asociado a la lectura activa o última lectura)
             val coincideEstado = filtros.estadosSeleccionados.isEmpty() ||
                     filtros.estadosSeleccionados.any { opcion ->
-                        val esOpcionTerminado = opcion.name.equals("TERMINADO", ignoreCase = true)
-                        val coincideDirecto = opcion.state.equals(libro.estado, ignoreCase = true) ||
-                                opcion.name.equals(libro.estado, ignoreCase = true)
-                        coincideDirecto || (esOpcionTerminado && libro.lecturasCount > 0)
+                        val estadoTarget = when (opcion) {
+                            EstadoOption.PENDIENTE -> ReadingStatus.TO_READ
+                            EstadoOption.LEYENDO -> ReadingStatus.READING
+                            EstadoOption.PAUSA -> ReadingStatus.PAUSED
+                            EstadoOption.TERMINADO -> ReadingStatus.FINISHED
+                            EstadoOption.ABANDONADO -> ReadingStatus.DROPPED
+                        }
+                        if (estadoTarget == ReadingStatus.FINISHED) {
+                            lecturasCompletadas > 0 || ultimaLectura?.estado == ReadingStatus.FINISHED
+                        } else {
+                            ultimaLectura?.estado == estadoTarget
+                        }
                     }
 
-            // 3. Valoración mínima (libro.valoracion va de 0 a 10; las estrellas de 0.0 a 5.0)
+            // 3. Valoración mínima
             val coincideValoracion = filtros.valoracionSeleccionada == null ||
                     (libro.valoracion != null && (libro.valoracion / 2f) >= filtros.valoracionSeleccionada)
 
@@ -63,8 +77,9 @@ class BibliotecaViewModel(
                         it.equals(libro.idioma, ignoreCase = true)
                     })
 
-            // 6. Año de Lectura (obtenido de fechaFin, fechaInicio o creadoEn)
-            val anoLibro = obtenerAnoDesdeMillis(libro.fechaFin ?: libro.fechaInicio ?: libro.creadoEn)
+            // 6. Año de Lectura
+            val fechaLectura = ultimaLectura?.fechaFin ?: ultimaLectura?.fechaInicio ?: libro.creadoEn
+            val anoLibro = obtenerAnoDesdeMillis(fechaLectura)
             val coincideAno = filtros.anosSeleccionados.isEmpty() ||
                     filtros.anosSeleccionados.contains(anoLibro)
 
@@ -73,14 +88,17 @@ class BibliotecaViewModel(
 
             coincideBusqueda && coincideEstado && coincideValoracion && coincideGenero && coincideIdioma && coincideAno && coincideFavorito
         }.sortedWith { a, b ->
+            val uA = a.lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
+            val uB = b.lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
+
             val comparacion = when (filtros.ordenSeleccionado) {
-                OrdenBibliotecaOption.TITULO -> a.titulo.compareTo(b.titulo, ignoreCase = true)
-                OrdenBibliotecaOption.AUTOR -> (a.autor ?: "").compareTo(b.autor ?: "", ignoreCase = true)
-                OrdenBibliotecaOption.ANADIDO -> a.creadoEn.compareTo(b.creadoEn)
-                OrdenBibliotecaOption.FECHA_LECTURA -> (a.fechaFin ?: a.fechaInicio ?: a.creadoEn)
-                    .compareTo(b.fechaFin ?: b.fechaInicio ?: b.creadoEn)
-                OrdenBibliotecaOption.VALORACION -> (a.valoracion ?: 0).compareTo(b.valoracion ?: 0)
-                OrdenBibliotecaOption.PAGINAS -> (a.paginas ?: 0).compareTo(b.paginas ?: 0)
+                OrdenBibliotecaOption.TITULO -> a.libro.titulo.compareTo(b.libro.titulo, ignoreCase = true)
+                OrdenBibliotecaOption.AUTOR -> (a.libro.autor ?: "").compareTo(b.libro.autor ?: "", ignoreCase = true)
+                OrdenBibliotecaOption.ANADIDO -> a.libro.creadoEn.compareTo(b.libro.creadoEn)
+                OrdenBibliotecaOption.FECHA_LECTURA -> (uA?.fechaFin ?: uA?.fechaInicio ?: a.libro.creadoEn)
+                    .compareTo(uB?.fechaFin ?: uB?.fechaInicio ?: b.libro.creadoEn)
+                OrdenBibliotecaOption.VALORACION -> (a.libro.valoracion ?: 0).compareTo(b.libro.valoracion ?: 0)
+                OrdenBibliotecaOption.PAGINAS -> (a.libro.totalPaginas ?: 0).compareTo(b.libro.totalPaginas ?: 0)
             }
             if (filtros.ordenAscendente) comparacion else -comparacion
         }

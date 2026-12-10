@@ -2,6 +2,7 @@ package eus.julen.nootbook.data.repository
 
 import eus.julen.nootbook.data.local.dao.LibroDao
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.relation.LibroConLecturas
 import kotlinx.coroutines.flow.Flow
 
 class LibroRepository(
@@ -12,12 +13,16 @@ class LibroRepository(
         return libroDao.obtenerTodos()
     }
 
-    suspend fun obtenerPorId(id: Int): Libro? {
-        return libroDao.obtenerPorId(id)
+    fun obtenerTodosConLecturas(): Flow<List<LibroConLecturas>> {
+        return libroDao.obtenerTodosConLecturas()
     }
 
-    fun obtenerPorEstado(estado: String): Flow<List<Libro>> {
-        return libroDao.obtenerPorEstado(estado)
+    suspend fun obtenerConLecturasPorId(id: Int): LibroConLecturas? {
+        return libroDao.obtenerConLecturasPorId(id)
+    }
+
+    suspend fun obtenerPorId(id: Int): Libro? {
+        return libroDao.obtenerPorId(id)
     }
 
     suspend fun insertarLibro(libro: Libro): Long {

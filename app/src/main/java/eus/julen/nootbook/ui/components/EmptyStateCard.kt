@@ -72,7 +72,7 @@ fun EmptyStateCard(
             textAlign = TextAlign.Center
         )
 
-        if (buttonText != null && onButtonClick != null) {
+        if (!buttonText.isNullOrBlank() && onButtonClick != null) {
             Spacer(modifier = Modifier.height(16.dp))
 
             if (isOutlinedButton) {

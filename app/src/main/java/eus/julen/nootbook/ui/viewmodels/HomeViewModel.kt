@@ -2,41 +2,84 @@ package eus.julen.nootbook.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eus.julen.nootbook.data.local.entity.Lectura
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.ReadingStatus
+import eus.julen.nootbook.data.local.entity.Sesion
+import eus.julen.nootbook.data.local.entity.TrackingMode
+import eus.julen.nootbook.data.local.relation.LibroConLecturas
 import eus.julen.nootbook.data.local.relation.NotaConLibro
+import eus.julen.nootbook.data.repository.LecturaRepository
 import eus.julen.nootbook.data.repository.LibroRepository
 import eus.julen.nootbook.data.repository.NotaActions
 import eus.julen.nootbook.data.repository.NotaRepository
+import eus.julen.nootbook.data.repository.SesionRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.TimeZone
+
+data class LibroConLecturaItem(
+    val libro: Libro,
+    val lecturaActiva: Lectura?,
+    val totalLecturasCompletadas: Int = 0
+)
+
+data class RachaInfo(
+    val diasRacha: Int = 0,
+    val leidoHoy: Boolean = false
+)
 
 class HomeViewModel(
-    private val notaRepository: NotaRepository,
     private val libroRepository: LibroRepository,
+    private val lecturaRepository: LecturaRepository,
+    private val sesionRepository: SesionRepository,
+    private val notaRepository: NotaRepository,
     private val notaActions: NotaActions
 ) : ViewModel() {
 
-    val todosLosLibros: StateFlow<List<Libro>> = libroRepository
-        .obtenerTodos()
+    val todosLosLibrosConLecturas: StateFlow<List<LibroConLecturas>> = libroRepository
+        .obtenerTodosConLecturas()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = emptyList()
         )
 
-    val librosLeyendoUiState: StateFlow<List<Libro>> = todosLosLibros
-        .map { libros ->
-            libros
-                .filter { it.estado.equals("LEYENDO", ignoreCase = true) }
-                .sortedByDescending { it.ultimaLectura ?: it.fechaInicio ?: it.creadoEn }
+    val todosLosLibros: StateFlow<List<Libro>> = todosLosLibrosConLecturas
+        .map { lista -> lista.map { it.libro } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = emptyList()
+        )
+
+    val librosLeyendoUiState: StateFlow<List<LibroConLecturaItem>> = todosLosLibrosConLecturas
+        .map { lista ->
+            lista.mapNotNull { item ->
+                val lecturaActiva = item.lecturas.find { it.estado == ReadingStatus.READING }
+                if (lecturaActiva != null) {
+                    val completadas = item.lecturas.count { it.estado == ReadingStatus.FINISHED }
+                    LibroConLecturaItem(item.libro, lecturaActiva, completadas)
+                } else null
+            }.sortedByDescending { it.lecturaActiva?.ultimaLectura ?: it.lecturaActiva?.fechaInicio ?: it.libro.creadoEn }
         }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = emptyList()
+        )
+
+    val rachaUiState: StateFlow<RachaInfo> = sesionRepository
+        .obtenerTodasLasFechas()
+        .map { fechas -> calcularRacha(fechas) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = RachaInfo()
         )
 
     val notasUiState: StateFlow<List<NotaConLibro>> = notaRepository
@@ -49,26 +92,42 @@ class HomeViewModel(
 
     fun seleccionarLibroParaLeer(
         libro: Libro,
-        tipoProgreso: String = "PAGINAS"
+        tipoProgreso: TrackingMode = TrackingMode.PAGES
     ) {
         viewModelScope.launch {
             val ahora = System.currentTimeMillis()
-            libroRepository.actualizarLibro(
-                libro.copy(
-                    estado = "LEYENDO",
-                    tipoProgreso = tipoProgreso,
-                    fechaInicio = libro.fechaInicio ?: ahora,
-                    ultimaLectura = ahora
+            val ultimaLectura = lecturaRepository.obtenerUltimaLectura(libro.id)
+
+            if (ultimaLectura != null && ultimaLectura.estado == ReadingStatus.PAUSED) {
+                lecturaRepository.actualizarLectura(
+                    ultimaLectura.copy(
+                        estado = ReadingStatus.READING,
+                        tipoProgreso = tipoProgreso,
+                        ultimaLectura = ahora
+                    )
                 )
-            )
+            } else {
+                lecturaRepository.insertarLectura(
+                    Lectura(
+                        libroId = libro.id,
+                        estado = ReadingStatus.READING,
+                        tipoProgreso = tipoProgreso,
+                        fechaInicio = ahora,
+                        ultimaLectura = ahora
+                    )
+                )
+            }
         }
     }
 
     fun pausarLibro(libro: Libro) {
         viewModelScope.launch {
-            libroRepository.actualizarLibro(
-                libro.copy(estado = "PAUSA")
-            )
+            val lectura = lecturaRepository.obtenerUltimaLectura(libro.id)
+            if (lectura != null && lectura.estado == ReadingStatus.READING) {
+                lecturaRepository.actualizarLectura(
+                    lectura.copy(estado = ReadingStatus.PAUSED)
+                )
+            }
         }
     }
 
@@ -103,48 +162,94 @@ class HomeViewModel(
     ) {
         viewModelScope.launch {
             val ahora = System.currentTimeMillis()
-            val esPorCapitulos = libro.tipoProgreso.equals("CAPITULOS", ignoreCase = true)
-            val yaEstabaTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+            val lectura = lecturaRepository.obtenerUltimaLectura(libro.id) ?: return@launch
+            val esPorCapitulos = lectura.tipoProgreso == TrackingMode.CHAPTERS
 
-            val nuevasLecturas = when {
-                marcarTerminado && !yaEstabaTerminado -> libro.lecturasCount + 1
-                marcarTerminado && libro.lecturasCount == 0 -> 1
-                else -> libro.lecturasCount
+            val sesion = if (esPorCapitulos) {
+                Sesion(
+                    lecturaId = lectura.id,
+                    fecha = ahora,
+                    capituloInicial = lectura.capituloActual ?: 0,
+                    capituloFinal = nuevoProgreso
+                )
+            } else {
+                Sesion(
+                    lecturaId = lectura.id,
+                    fecha = ahora,
+                    paginaInicial = lectura.paginaActual ?: 0,
+                    paginaFinal = nuevoProgreso
+                )
             }
+            sesionRepository.insertarSesion(sesion)
 
-            val libroActualizado = if (esPorCapitulos) {
+            val lecturaActualizada = if (esPorCapitulos) {
                 val total = libro.totalCapitulos ?: 0
                 val capituloFinal = when {
                     marcarTerminado && total > 0 -> total
                     total > 0 -> nuevoProgreso.coerceIn(0, total)
                     else -> nuevoProgreso.coerceAtLeast(0)
                 }
-                libro.copy(
+                lectura.copy(
                     capituloActual = capituloFinal,
-                    estado = if (marcarTerminado) "TERMINADO" else "LEYENDO",
-                    lecturasCount = nuevasLecturas,
-                    fechaInicio = libro.fechaInicio ?: ahora,
-                    fechaFin = if (marcarTerminado) (libro.fechaFin ?: ahora) else null,
+                    estado = if (marcarTerminado) ReadingStatus.FINISHED else ReadingStatus.READING,
+                    fechaInicio = lectura.fechaInicio ?: ahora,
+                    fechaFin = if (marcarTerminado) (lectura.fechaFin ?: ahora) else null,
                     ultimaLectura = ahora
                 )
             } else {
-                val total = libro.totalPaginas ?: libro.paginas ?: 0
+                val total = libro.totalPaginas ?: 0
                 val paginaFinal = when {
                     marcarTerminado && total > 0 -> total
                     total > 0 -> nuevoProgreso.coerceIn(0, total)
                     else -> nuevoProgreso.coerceAtLeast(0)
                 }
-                libro.copy(
+                lectura.copy(
                     paginaActual = paginaFinal,
-                    estado = if (marcarTerminado) "TERMINADO" else "LEYENDO",
-                    lecturasCount = nuevasLecturas,
-                    fechaInicio = libro.fechaInicio ?: ahora,
-                    fechaFin = if (marcarTerminado) (libro.fechaFin ?: ahora) else null,
+                    estado = if (marcarTerminado) ReadingStatus.FINISHED else ReadingStatus.READING,
+                    fechaInicio = lectura.fechaInicio ?: ahora,
+                    fechaFin = if (marcarTerminado) (lectura.fechaFin ?: ahora) else null,
                     ultimaLectura = ahora
                 )
             }
 
-            libroRepository.actualizarLibro(libroActualizado)
+            lecturaRepository.actualizarLectura(lecturaActualizada)
         }
+    }
+
+    private fun calcularRacha(fechas: List<Long>): RachaInfo {
+        if (fechas.isEmpty()) return RachaInfo(diasRacha = 0, leidoHoy = false)
+
+        val timeZone = TimeZone.getDefault()
+        fun inicioDelDia(millis: Long): Long {
+            val cal = Calendar.getInstance(timeZone)
+            cal.timeInMillis = millis
+            cal.set(Calendar.HOUR_OF_DAY, 0)
+            cal.set(Calendar.MINUTE, 0)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            return cal.timeInMillis
+        }
+
+        val hoyInicio = inicioDelDia(System.currentTimeMillis())
+        val unDiaMs = 24 * 60 * 60 * 1000L
+
+        val diasUnicos = fechas.map { inicioDelDia(it) }.toSet()
+
+        val leidoHoy = diasUnicos.contains(hoyInicio)
+        val leidoAyer = diasUnicos.contains(hoyInicio - unDiaMs)
+
+        if (!leidoHoy && !leidoAyer) {
+            return RachaInfo(diasRacha = 0, leidoHoy = false)
+        }
+
+        var diasRacha = 0
+        var diaActual = if (leidoHoy) hoyInicio else (hoyInicio - unDiaMs)
+
+        while (diasUnicos.contains(diaActual)) {
+            diasRacha++
+            diaActual -= unDiaMs
+        }
+
+        return RachaInfo(diasRacha = diasRacha, leidoHoy = leidoHoy)
     }
 }

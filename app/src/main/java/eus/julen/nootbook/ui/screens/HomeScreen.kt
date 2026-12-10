@@ -1,7 +1,6 @@
 package eus.julen.nootbook.ui.screens
 
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,17 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,15 +49,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.TrackingMode
 import eus.julen.nootbook.ui.components.EmptyStateCard
 import eus.julen.nootbook.ui.components.LibroLeyendoCard
 import eus.julen.nootbook.ui.components.NotaCard
 import eus.julen.nootbook.ui.components.RegistrarSesionBottomSheet
+import eus.julen.nootbook.ui.components.StreakCard
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
-import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.HomeViewModel
@@ -85,13 +79,16 @@ fun HomeScreen(
     val notasConLibro by viewModel.notasUiState.collectAsStateWithLifecycle()
     val librosLeyendo by viewModel.librosLeyendoUiState.collectAsStateWithLifecycle()
     val todosLosLibros by viewModel.todosLosLibros.collectAsStateWithLifecycle()
+    val rachaInfo by viewModel.rachaUiState.collectAsStateWithLifecycle()
 
-    val librosDisponibles = remember(todosLosLibros) {
-        todosLosLibros.filter { !it.estado.equals("LEYENDO", ignoreCase = true) }
+    val idsLeyendo = remember(librosLeyendo) { librosLeyendo.map { it.libro.id }.toSet() }
+    val librosDisponibles = remember(todosLosLibros, idsLeyendo) {
+        todosLosLibros.filter { it.id !in idsLeyendo }
     }
 
     val pagerState = rememberPagerState(pageCount = { librosLeyendo.size })
-    val libroActivo = librosLeyendo.getOrNull(pagerState.currentPage)
+    val itemActivo = librosLeyendo.getOrNull(pagerState.currentPage)
+    val libroActivo = itemActivo?.libro
 
     val notasDelLibroActivo = remember(notasConLibro, libroActivo?.id) {
         if (libroActivo != null) {
@@ -112,7 +109,7 @@ fun HomeScreen(
             .background(NootBookPaper)
             .verticalScroll(rememberScrollState())
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // --- CABECERA CONTINUAR CON... ---
         Row(
@@ -165,7 +162,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
         } else {
-            LaunchedEffect(librosLeyendo.firstOrNull()?.id) {
+            LaunchedEffect(librosLeyendo.firstOrNull()?.libro?.id) {
                 if (librosLeyendo.isNotEmpty() && pagerState.currentPage != 0) {
                     pagerState.scrollToPage(0)
                 }
@@ -177,17 +174,19 @@ fun HomeScreen(
                 pageSpacing = 12.dp,
                 modifier = Modifier.fillMaxWidth()
             ) { page ->
-                val libro = librosLeyendo[page]
+                val item = librosLeyendo[page]
                 LibroLeyendoCard(
-                    libro = libro,
-                    onLibroClick = { onLibroClick(libro.id) },
+                    libro = item.libro,
+                    lectura = item.lecturaActiva,
+                    totalLecturasCompletadas = item.totalLecturasCompletadas,
+                    onLibroClick = { onLibroClick(item.libro.id) },
                     onRegistrarSesionClick = {
-                        libroParaSesion = libro
-                        onRegistrarSesionClick(libro)
+                        libroParaSesion = item.libro
+                        onRegistrarSesionClick(item.libro)
                     },
-                    onAddNotaClick = { onAddNotaLibroClick(libro.id) },
-                    onEditarLibroClick = { onEditarLibroClick(libro.id) },
-                    onPausarClick = { viewModel.pausarLibro(libro) }
+                    onAddNotaClick = { onAddNotaLibroClick(item.libro.id) },
+                    onEditarLibroClick = { onEditarLibroClick(item.libro.id) },
+                    onPausarClick = { viewModel.pausarLibro(item.libro) }
                 )
             }
 
@@ -251,30 +250,25 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            if (notasDelLibroActivo.isEmpty()) {
+            if (libroActivo == null) {
                 EmptyStateCard(
-                    icon = Icons.Outlined.Edit,
+                    icon = Icons.Outlined.AutoStories,
+                    title = "Sin notas",
+                    description = "Selecciona un libro leyendo para ver sus notas.",
+                    buttonText = null,
+                    onButtonClick = null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else if (notasDelLibroActivo.isEmpty()) {
+                EmptyStateCard(
+                    icon = Icons.Outlined.AutoStories,
                     title = "Aún no hay notas",
-                    description = if (libroActivo != null) {
-                        "Lo que escribas sobre \"${libroActivo.titulo}\" aparecerá aquí."
-                    } else {
-                        "Lo que escribas sobre tus lecturas aparecerá aquí."
-                    },
+                    description = "Escribe pensamientos o citas para este libro.",
                     buttonText = "Escribir nota",
-                    isOutlinedButton = true,
-                    onButtonClick = {
-                        if (libroActivo != null) {
-                            onAddNotaLibroClick(libroActivo.id)
-                        } else {
-                            Toast.makeText(
-                                context,
-                                "No hay libros activos",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
+                    onButtonClick = { onAddNotaLibroClick(libroActivo.id) },
+                    modifier = Modifier.fillMaxWidth()
                 )
             } else {
                 notasDelLibroActivo.take(3).forEach { item ->
@@ -293,13 +287,22 @@ fun HomeScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // --- TARJETA DE RACHA DE LECTURA ---
+        StreakCard(
+            diasRacha = rachaInfo.diasRacha,
+            leidoHoy = rachaInfo.leidoHoy,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
     }
 
     // --- BOTTOM SHEET PARA SELECCIONAR LIBRO EXISTENTE Y MODO DE PROGRESO ---
     if (mostrarSelectorLibro) {
         var libroParaEmpezar by remember { mutableStateOf<Libro?>(null) }
-        var tipoProgresoElegido by remember { mutableStateOf("PAGINAS") }
+        var tipoProgresoElegido by remember { mutableStateOf(TrackingMode.PAGES) }
 
         ModalBottomSheet(
             onDismissRequest = {
@@ -332,7 +335,7 @@ fun HomeScreen(
                                 .background(NootBookPaper)
                                 .clickable {
                                     libroParaEmpezar = libro
-                                    tipoProgresoElegido = libro.tipoProgreso.ifBlank { "PAGINAS" }
+                                    tipoProgresoElegido = TrackingMode.PAGES
                                 }
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -360,43 +363,29 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.width(8.dp))
 
                             Text(
-                                text = libro.estado,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = NootBookBlue
+                                text = "Elegir",
+                                color = NootBookBlue,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
                             )
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = {
-                            mostrarSelectorLibro = false
-                            libroParaEmpezar = null
-                            onAddLibroClick()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp, bottom = 16.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, NootBookBlue.copy(alpha = 0.4f))
-                    ) {
-                        Text(text = "+ Crear nuevo libro", color = NootBookBlue)
-                    }
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             } else {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column {
                             Text(
                                 text = "¿Cómo quieres medir el progreso?",
                                 style = MaterialTheme.typography.titleMedium,
@@ -424,14 +413,14 @@ fun HomeScreen(
 
                     val opcionesProgreso = listOf(
                         Triple(
-                            "PAGINAS",
+                            TrackingMode.PAGES,
                             "Por Páginas",
-                            "${libroSeleccionado.paginaActual} de ${libroSeleccionado.totalPaginas ?: 0} págs."
+                            "Hasta ${libroSeleccionado.totalPaginas ?: 0} págs."
                         ),
                         Triple(
-                            "CAPITULOS",
+                            TrackingMode.CHAPTERS,
                             "Por Capítulos",
-                            "${libroSeleccionado.capituloActual} de ${libroSeleccionado.totalCapitulos ?: 0} caps."
+                            "Hasta ${libroSeleccionado.totalCapitulos ?: 0} caps."
                         )
                     )
 
@@ -501,8 +490,10 @@ fun HomeScreen(
 
     // --- BOTTOM SHEET PARA REGISTRAR SESIÓN ---
     libroParaSesion?.let { libroSeleccionado ->
+        val lecturaActiva = librosLeyendo.find { it.libro.id == libroSeleccionado.id }?.lecturaActiva
         RegistrarSesionBottomSheet(
             libro = libroSeleccionado,
+            lectura = lecturaActiva,
             onDismiss = { libroParaSesion = null },
             onConfirmar = { nuevoProgreso, marcarTerminado ->
                 viewModel.registrarSesion(
@@ -511,68 +502,8 @@ fun HomeScreen(
                     marcarTerminado = marcarTerminado
                 )
                 libroParaSesion = null
+                Toast.makeText(context, "Sesión registrada", Toast.LENGTH_SHORT).show()
             }
         )
-    }
-}
-
-@Composable
-private fun StreakCard(
-    diasRacha: Int,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NootBookWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.LocalFireDepartment,
-                    contentDescription = null,
-                    tint = NootBookMuted,
-                    modifier = Modifier.size(28.dp)
-                )
-
-                Column {
-                    Text(
-                        text = "$diasRacha días",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = NootBookInk
-                    )
-                    Text(
-                        text = "Racha diaria · empieza hoy",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NootBookMuted
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(7) {
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .border(
-                                width = 1.5.dp,
-                                color = NootBookSage,
-                                shape = CircleShape
-                            )
-                    )
-                }
-            }
-        }
     }
 }

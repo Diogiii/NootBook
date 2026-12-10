@@ -1,13 +1,16 @@
 package eus.julen.nootbook.ui.viewmodels
 
-import android.os.Debug
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eus.julen.nootbook.data.local.entity.Lectura
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.ReadingStatus
+import eus.julen.nootbook.data.local.entity.TrackingMode
+import eus.julen.nootbook.data.repository.LecturaRepository
 import eus.julen.nootbook.data.repository.LibroRepository
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -17,11 +20,15 @@ import java.util.TimeZone
 
 data class LibroFormDetails(
     val id: Int = 0,
+    val lecturaId: Int = 0,
     val titulo: String = "",
     val autor: String = "",
     val genero: String = "",
     val idioma: String = "Español",
-    val tipoProgreso: String = "PAGINAS", // "PAGINAS" o "CAPITULOS"
+    val isbn: String = "",
+    val editorial: String = "",
+    val anoPublicacion: String = "",
+    val tipoProgreso: TrackingMode = TrackingMode.PAGES,
     val capituloActual: String = "0",
     val paginaActual: String = "0",
     val totalCapitulos: String = "",
@@ -29,8 +36,7 @@ data class LibroFormDetails(
     val lecturasCount: Int = 0,
     val sinopsis: String = "",
     val portadaUri: String? = null,
-    val estado: String = "PENDIENTE",
-    val enBusca: Boolean = false,
+    val estado: ReadingStatus = ReadingStatus.TO_READ,
     val fechaInicio: String = "",
     val fechaFin: String = "",
     val valoracion: Int? = null,
@@ -47,7 +53,8 @@ data class AddEditLibroUiState(
 
 class AddEditLibroViewModel(
     savedStateHandle: SavedStateHandle? = null,
-    private val libroRepository: LibroRepository
+    private val libroRepository: LibroRepository,
+    private val lecturaRepository: LecturaRepository
 ) : ViewModel() {
 
     var uiState by mutableStateOf(AddEditLibroUiState())
@@ -56,16 +63,18 @@ class AddEditLibroViewModel(
     private val libroId: Int? = savedStateHandle?.get<Int>("libroId")
     private var creadoEnOriginal: Long? = null
     private var ultimaLecturaOriginal: Long? = null
-    private var estadoOriginal: String? = null
 
     init {
         libroId?.let { id ->
             if (id > 0) {
                 viewModelScope.launch {
-                    libroRepository.obtenerPorId(id)?.let { libro ->
+                    val item = libroRepository.obtenerConLecturasPorId(id)
+                    if (item != null) {
+                        val libro = item.libro
                         creadoEnOriginal = libro.creadoEn
-                        ultimaLecturaOriginal = libro.ultimaLectura
-                        val formDetails = libro.toLibroFormDetails()
+                        val ultimaLectura = item.lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
+                        ultimaLecturaOriginal = ultimaLectura?.ultimaLectura
+                        val formDetails = toLibroFormDetails(libro, ultimaLectura, item.lecturas.count { it.estado == ReadingStatus.FINISHED })
                         uiState = AddEditLibroUiState(
                             libroDetails = formDetails,
                             isEntryValid = validateInput(formDetails),
@@ -109,14 +118,7 @@ class AddEditLibroViewModel(
             val ahora = System.currentTimeMillis()
             val hoy = hoyMillis()
 
-            val esTerminadoAhora = details.estado.equals("TERMINADO", ignoreCase = true)
-            val estabaTerminadoAntes = estadoOriginal.equals("TERMINADO", ignoreCase = true)
-
-            val lecturasCountFinal = when {
-                esTerminadoAhora && !estabaTerminadoAntes -> details.lecturasCount + 1
-                esTerminadoAhora && details.lecturasCount == 0 -> 1
-                else -> details.lecturasCount
-            }
+            val esTerminadoAhora = details.estado == ReadingStatus.FINISHED
 
             val fechaInicioFinal = if (details.fechaInicio.isBlank()) {
                 hoy
@@ -128,11 +130,10 @@ class AddEditLibroViewModel(
                 esTerminadoAhora -> {
                     if (details.fechaFin.isBlank()) hoy else (stringToMillis(details.fechaFin) ?: hoy)
                 }
-                lecturasCountFinal > 0 -> stringToMillis(details.fechaFin)
                 else -> null
             }
 
-            val ultimaLecturaFinal = if (details.estado == "LEYENDO") {
+            val ultimaLecturaFinal = if (details.estado == ReadingStatus.READING) {
                 ultimaLecturaOriginal ?: ahora
             } else {
                 ultimaLecturaOriginal
@@ -144,30 +145,44 @@ class AddEditLibroViewModel(
                 autor = details.autor.trim(),
                 genero = details.genero.trim(),
                 idioma = details.idioma.trim().ifEmpty { null },
-                tipoProgreso = details.tipoProgreso,
-                capituloActual = details.capituloActual.toIntOrNull() ?: 0,
-                paginaActual = details.paginaActual.toIntOrNull() ?: 0,
+                isbn = details.isbn.trim().ifEmpty { null },
+                editorial = details.editorial.trim().ifEmpty { null },
+                anoPublicacion = details.anoPublicacion.toIntOrNull(),
                 totalCapitulos = details.totalCapitulos.toIntOrNull(),
                 totalPaginas = details.totalPaginas.toIntOrNull(),
-                lecturasCount = lecturasCountFinal,
                 sinopsis = details.sinopsis.trim().ifEmpty { null },
                 portadaUri = details.portadaUri,
-                estado = details.estado,
-                enBusca = details.enBusca,
-                fechaInicio = fechaInicioFinal,
-                fechaFin = fechaFinFinal,
                 valoracion = details.valoracion,
                 resena = details.resena.trim().ifEmpty { null },
                 favorito = details.favorito,
-                creadoEn = creadoEnOriginal ?: ahora,
+                creadoEn = creadoEnOriginal ?: ahora
+            )
+
+            val savedLibroId = if (uiState.esEdicion) {
+                libroRepository.actualizarLibro(libro)
+                details.id
+            } else {
+                libroRepository.insertarLibro(libro).toInt()
+            }
+
+            val lectura = Lectura(
+                id = details.lecturaId,
+                libroId = savedLibroId,
+                estado = details.estado,
+                tipoProgreso = details.tipoProgreso,
+                capituloActual = details.capituloActual.toIntOrNull() ?: 0,
+                paginaActual = details.paginaActual.toIntOrNull() ?: 0,
+                fechaInicio = fechaInicioFinal,
+                fechaFin = fechaFinFinal,
                 ultimaLectura = ultimaLecturaFinal
             )
 
-            if (uiState.esEdicion) {
-                libroRepository.actualizarLibro(libro)
+            if (details.lecturaId > 0) {
+                lecturaRepository.actualizarLectura(lectura)
             } else {
-                libroRepository.insertarLibro(libro)
+                lecturaRepository.insertarLectura(lectura)
             }
+
             onSuccess()
         }
     }
@@ -190,29 +205,35 @@ class AddEditLibroViewModel(
     }
 }
 
-fun Libro.toLibroFormDetails(): LibroFormDetails {
-    val esTerminado = estado.equals("TERMINADO", ignoreCase = true)
+fun toLibroFormDetails(
+    libro: Libro,
+    lectura: Lectura?,
+    totalLecturasCompletadas: Int
+): LibroFormDetails {
     return LibroFormDetails(
-        id = id,
-        titulo = titulo,
-        autor = autor ?: "",
-        genero = genero ?: "",
-        idioma = idioma ?: "Español",
-        tipoProgreso = tipoProgreso,
-        capituloActual = capituloActual.toString(),
-        paginaActual = paginaActual.toString(),
-        totalCapitulos = totalCapitulos?.toString() ?: "",
-        totalPaginas = totalPaginas?.toString() ?: "",
-        lecturasCount = maxOf(lecturasCount, if (esTerminado) 1 else 0),
-        sinopsis = sinopsis ?: "",
-        portadaUri = portadaUri,
-        estado = estado,
-        enBusca = enBusca,
-        fechaInicio = millisToString(fechaInicio),
-        fechaFin = millisToString(fechaFin),
-        valoracion = valoracion,
-        resena = resena ?: "",
-        favorito = favorito
+        id = libro.id,
+        lecturaId = lectura?.id ?: 0,
+        titulo = libro.titulo,
+        autor = libro.autor ?: "",
+        genero = libro.genero ?: "",
+        idioma = libro.idioma ?: "Español",
+        isbn = libro.isbn ?: "",
+        editorial = libro.editorial ?: "",
+        anoPublicacion = libro.anoPublicacion?.toString() ?: "",
+        tipoProgreso = lectura?.tipoProgreso ?: TrackingMode.PAGES,
+        capituloActual = lectura?.capituloActual?.toString() ?: "0",
+        paginaActual = lectura?.paginaActual?.toString() ?: "0",
+        totalCapitulos = libro.totalCapitulos?.toString() ?: "",
+        totalPaginas = libro.totalPaginas?.toString() ?: "",
+        lecturasCount = totalLecturasCompletadas,
+        sinopsis = libro.sinopsis ?: "",
+        portadaUri = libro.portadaUri,
+        estado = lectura?.estado ?: ReadingStatus.TO_READ,
+        fechaInicio = millisToString(lectura?.fechaInicio),
+        fechaFin = millisToString(lectura?.fechaFin),
+        valoracion = libro.valoracion,
+        resena = libro.resena ?: "",
+        favorito = libro.favorito
     )
 }
 

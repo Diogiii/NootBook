@@ -56,9 +56,7 @@ fun BottomNavBar(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 28.dp)
+        modifier = modifier.fillMaxWidth()
     ) {
         NavigationBar(
             modifier = Modifier

@@ -50,12 +50,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import eus.julen.nootbook.data.local.entity.ReadingStatus
+import eus.julen.nootbook.data.local.entity.TrackingMode
 import eus.julen.nootbook.ui.theme.EstadoAbandonado
 import eus.julen.nootbook.ui.theme.EstadoLeyendo
 import eus.julen.nootbook.ui.theme.EstadoPausa
@@ -108,16 +109,16 @@ fun AddEditLibroScreen(
     }
 
     val estados = listOf(
-        "PENDIENTE" to "Pendiente",
-        "LEYENDO" to "Leyendo",
-        "TERMINADO" to "Terminado",
-        "PAUSA" to "En Pausa",
-        "ABANDONADO" to "Abandonado"
+        ReadingStatus.TO_READ to "Pendiente",
+        ReadingStatus.READING to "Leyendo",
+        ReadingStatus.FINISHED to "Terminado",
+        ReadingStatus.PAUSED to "En Pausa",
+        ReadingStatus.DROPPED to "Abandonado"
     )
 
     val tiposProgreso = listOf(
-        "PAGINAS" to "Por Páginas",
-        "CAPITULOS" to "Por Capítulos"
+        TrackingMode.PAGES to "Por Páginas",
+        TrackingMode.CHAPTERS to "Por Capítulos"
     )
 
     Column(
@@ -134,7 +135,7 @@ fun AddEditLibroScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // Portada estilo libro (110dp x 160dp)
+            // Portada estilo libro
             Box(
                 modifier = Modifier
                     .width(110.dp)
@@ -178,18 +179,16 @@ fun AddEditLibroScreen(
                         Text(
                             text = "Añadir\nportada",
                             style = MaterialTheme.typography.bodySmall,
-                            color = NootBookMuted,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center
+                            color = NootBookMuted
                         )
                     }
                 }
             }
 
-            // Título y Autor (ambos obligatorios)
+            // Título y Autor
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
                     value = details.titulo,
@@ -221,7 +220,7 @@ fun AddEditLibroScreen(
             }
         }
 
-        // Género (obligatorio) e Idioma
+        // Género e Idioma
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -301,7 +300,7 @@ fun AddEditLibroScreen(
             )
         }
 
-        // Selección de Estado de Lectura (mismo color neutro al estar deseleccionados)
+        // Selección de Estado de Lectura
         Column {
             Text(
                 text = "Estado de lectura",
@@ -348,8 +347,8 @@ fun AddEditLibroScreen(
             }
         }
 
-        // Modo de seguimiento y progreso actual (solo si ya no está en Pendiente)
-        if (details.estado != "PENDIENTE") {
+        // Modo de seguimiento y progreso actual
+        if (details.estado != ReadingStatus.TO_READ) {
             Column {
                 Text(
                     text = "Medir progreso por",
@@ -394,7 +393,7 @@ fun AddEditLibroScreen(
                 }
             }
 
-            if (details.tipoProgreso == "PAGINAS") {
+            if (details.tipoProgreso == TrackingMode.PAGES) {
                 OutlinedTextField(
                     value = details.paginaActual,
                     onValueChange = { input ->
@@ -435,7 +434,7 @@ fun AddEditLibroScreen(
             }
         }
 
-        // Fechas de Lectura (si se dejan vacías, usan la fecha de hoy al guardar)
+        // Fechas de Lectura
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -454,7 +453,7 @@ fun AddEditLibroScreen(
                 modifier = Modifier.weight(1f)
             )
 
-            if (details.estado == "TERMINADO") {
+            if (details.estado == ReadingStatus.FINISHED) {
                 OutlinedTextField(
                     value = details.fechaFin,
                     onValueChange = { viewModel.updateUiState(details.copy(fechaFin = it)) },
@@ -485,13 +484,13 @@ fun AddEditLibroScreen(
     }
 }
 
-private fun getEstadoColor(estado: String): Color {
+private fun getEstadoColor(estado: ReadingStatus): Color {
     return when (estado) {
-        "LEYENDO" -> EstadoLeyendo
-        "TERMINADO" -> EstadoTerminado
-        "PAUSA" -> EstadoPausa
-        "ABANDONADO" -> EstadoAbandonado
-        else -> EstadoPendiente
+        ReadingStatus.READING -> EstadoLeyendo
+        ReadingStatus.FINISHED -> EstadoTerminado
+        ReadingStatus.PAUSED -> EstadoPausa
+        ReadingStatus.DROPPED -> EstadoAbandonado
+        ReadingStatus.TO_READ -> EstadoPendiente
     }
 }
 

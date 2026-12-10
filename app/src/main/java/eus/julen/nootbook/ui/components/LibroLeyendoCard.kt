@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import eus.julen.nootbook.data.local.entity.Lectura
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.TrackingMode
 import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookInk
@@ -65,6 +67,8 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun LibroLeyendoCard(
     libro: Libro,
+    lectura: Lectura?,
+    totalLecturasCompletadas: Int = 0,
     onRegistrarSesionClick: () -> Unit,
     onAddNotaClick: () -> Unit,
     onEditarLibroClick: () -> Unit,
@@ -72,7 +76,7 @@ fun LibroLeyendoCard(
     modifier: Modifier = Modifier,
     onLibroClick: () -> Unit = {}
 ) {
-    val (textoProgreso, progresoFloat) = calcularProgresoLibro(libro)
+    val (textoProgreso, progresoFloat) = calcularProgresoLibro(libro, lectura)
     val subtitulo = listOfNotNull(
         libro.autor?.takeIf { it.isNotBlank() },
         libro.genero?.takeIf { it.isNotBlank() }
@@ -186,7 +190,8 @@ fun LibroLeyendoCard(
                                         Icon(
                                             imageVector = Icons.Outlined.Edit,
                                             contentDescription = null,
-                                            tint = NootBookBlue
+                                            tint = NootBookInk,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     },
                                     onClick = {
@@ -194,13 +199,15 @@ fun LibroLeyendoCard(
                                         onEditarLibroClick()
                                     }
                                 )
+
                                 DropdownMenuItem(
                                     text = { Text("Pausar lectura", color = NootBookInk) },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Outlined.Pause,
                                             contentDescription = null,
-                                            tint = NootBookMuted
+                                            tint = NootBookInk,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     },
                                     onClick = {
@@ -212,21 +219,21 @@ fun LibroLeyendoCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    Text(
-                        text = subtitulo.ifEmpty { " " },
-                        fontSize = 13.sp,
-                        color = NootBookMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (subtitulo.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = subtitulo,
+                            fontSize = 12.sp,
+                            color = NootBookMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -238,7 +245,7 @@ fun LibroLeyendoCard(
                             modifier = Modifier.weight(1f, fill = false)
                         )
 
-                        if (libro.lecturasCount > 0) {
+                        if (totalLecturasCompletadas > 0) {
                             Spacer(modifier = Modifier.width(6.dp))
                             Row(
                                 modifier = Modifier
@@ -255,7 +262,7 @@ fun LibroLeyendoCard(
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Text(
-                                    text = "${libro.lecturasCount}x",
+                                    text = "${totalLecturasCompletadas}x",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = EstadoTerminado
@@ -297,8 +304,9 @@ fun LibroLeyendoCard(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    val fechaUltima = lectura?.ultimaLectura ?: lectura?.fechaInicio ?: libro.creadoEn
                     Text(
-                        text = "Última lectura: ${formatearTiempoRelativo(libro.ultimaLectura ?: libro.fechaInicio ?: libro.creadoEn)}",
+                        text = "Última lectura: ${formatearTiempoRelativo(fechaUltima)}",
                         fontSize = 12.sp,
                         color = NootBookMuted
                     )
@@ -356,22 +364,25 @@ fun LibroLeyendoCard(
     }
 }
 
-private fun calcularProgresoLibro(libro: Libro): Pair<String, Float> {
-    return if (libro.tipoProgreso.equals("CAPITULOS", ignoreCase = true)) {
+private fun calcularProgresoLibro(libro: Libro, lectura: Lectura?): Pair<String, Float> {
+    if (lectura == null) return "Sin empezar" to 0f
+    return if (lectura.tipoProgreso == TrackingMode.CHAPTERS) {
+        val capituloActual = lectura.capituloActual ?: 0
         val total = libro.totalCapitulos ?: 0
-        val ratio = if (total > 0) (libro.capituloActual.toFloat() / total).coerceIn(0f, 1f) else 0f
+        val ratio = if (total > 0) (capituloActual.toFloat() / total).coerceIn(0f, 1f) else 0f
         val texto = when {
-            total > 0 -> "Capítulo ${libro.capituloActual} de $total"
-            libro.capituloActual > 0 -> "Capítulo ${libro.capituloActual}"
+            total > 0 -> "Capítulo $capituloActual de $total"
+            capituloActual > 0 -> "Capítulo $capituloActual"
             else -> "Sin empezar"
         }
         texto to ratio
     } else {
-        val total = libro.totalPaginas ?: libro.paginas ?: 0
-        val ratio = if (total > 0) (libro.paginaActual.toFloat() / total).coerceIn(0f, 1f) else 0f
+        val paginaActual = lectura.paginaActual ?: 0
+        val total = libro.totalPaginas ?: 0
+        val ratio = if (total > 0) (paginaActual.toFloat() / total).coerceIn(0f, 1f) else 0f
         val texto = when {
-            total > 0 -> "Página ${libro.paginaActual} de $total"
-            libro.paginaActual > 0 -> "Página ${libro.paginaActual}"
+            total > 0 -> "Página $paginaActual de $total"
+            paginaActual > 0 -> "Página $paginaActual"
             else -> "Sin empezar"
         }
         texto to ratio

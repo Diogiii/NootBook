@@ -64,7 +64,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.ReadingStatus
+import eus.julen.nootbook.data.local.relation.LibroConLecturas
 import eus.julen.nootbook.ui.components.EmptyStateCard
 import eus.julen.nootbook.ui.components.FiltroBibliotecaBottomSheet
 import eus.julen.nootbook.ui.theme.EstadoAbandonado
@@ -207,7 +208,7 @@ fun BibliotecaScreen(
                 )
             )
 
-            // Chips de Estado (Selección Única)
+            // Chips de Estado
             EstadoOption.entries.forEach { estado ->
                 val isSelected = filtros.estadosSeleccionados.size == 1 && filtros.estadosSeleccionados.contains(estado)
                 val (colorEstado, _) = getEstadoOptionColors(estado)
@@ -245,7 +246,6 @@ fun BibliotecaScreen(
             contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            // Banner de Selección Aleatoria (Solo si el filtro es 'Pendientes')
             val soloPendientes = filtros.estadosSeleccionados.size == 1 &&
                     filtros.estadosSeleccionados.any {
                         it == EstadoOption.PENDIENTE || it.name.equals("PENDIENTE", ignoreCase = true)
@@ -258,7 +258,7 @@ fun BibliotecaScreen(
                             .fillMaxWidth()
                             .clickable {
                                 val libroAleatorio = uiState.listaLibros.randomOrNull()
-                                libroAleatorio?.let { onLibroClick(it.id) }
+                                libroAleatorio?.let { onLibroClick(it.libro.id) }
                             },
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = NootBookBlue)
@@ -327,11 +327,11 @@ fun BibliotecaScreen(
             } else {
                 items(
                     items = uiState.listaLibros,
-                    key = { libro -> libro.id }
-                ) { libro ->
+                    key = { item -> item.libro.id }
+                ) { item ->
                     LibroGridItem(
-                        libro = libro,
-                        onClick = { onLibroClick(libro.id) }
+                        item = item,
+                        onClick = { onLibroClick(item.libro.id) }
                     )
                 }
             }
@@ -351,24 +351,23 @@ fun BibliotecaScreen(
 
 @Composable
 fun LibroGridItem(
-    libro: Libro,
+    item: LibroConLecturas,
     onClick: () -> Unit
 ) {
-    val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
-    val lecturasReales = maxOf(libro.lecturasCount, if (esTerminado) 1 else 0)
+    val libro = item.libro
+    val lecturas = item.lecturas
+    val ultimaLectura = lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
+    val lecturasCompletadas = lecturas.count { it.estado == ReadingStatus.FINISHED }
+    val esTerminado = ultimaLectura?.estado == ReadingStatus.FINISHED
 
-    val colorPortada = when (libro.estado.uppercase()) {
-        "LEYENDO" -> EstadoLeyendo
-        "PAUSA" -> EstadoPausa
-        "TERMINADO" -> EstadoTerminado
-        "ABANDONADO" -> EstadoAbandonado
-        "PENDIENTE" -> EstadoPendiente
-        else -> when (libro.id % 4) {
-            0 -> TagPensamiento
-            1 -> TagCita
-            2 -> TagResumen
-            else -> TagPregunta
-        }
+    val estadoActual = ultimaLectura?.estado ?: ReadingStatus.TO_READ
+
+    val colorPortada = when (estadoActual) {
+        ReadingStatus.READING -> EstadoLeyendo
+        ReadingStatus.PAUSED -> EstadoPausa
+        ReadingStatus.FINISHED -> EstadoTerminado
+        ReadingStatus.DROPPED -> EstadoAbandonado
+        ReadingStatus.TO_READ -> EstadoPendiente
     }
 
     Column(
@@ -418,8 +417,8 @@ fun LibroGridItem(
                 }
             }
 
-            // Insignia de lecturas previas o múltiples lecturas (arriba a la izquierda)
-            if ((!esTerminado && lecturasReales > 0) || (esTerminado && lecturasReales > 1)) {
+            // Insignia de lecturas previas o múltiples lecturas
+            if (lecturasCompletadas > 0) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -439,7 +438,7 @@ fun LibroGridItem(
                         )
                     }
                     Text(
-                        text = "${lecturasReales}x",
+                        text = "${lecturasCompletadas}x",
                         color = NootBookWhite,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -447,29 +446,28 @@ fun LibroGridItem(
                 }
             }
 
-            // Insignia de estado actual (arriba a la derecha)
-            val (iconoEstado, colorEstado) = when (libro.estado.uppercase()) {
-                "LEYENDO" -> Icons.Default.PlayArrow to EstadoLeyendo
-                "TERMINADO" -> Icons.Default.Check to EstadoTerminado
-                "PAUSA" -> Icons.Default.Pause to EstadoPausa
-                "ABANDONADO" -> Icons.Default.OutlinedFlag to EstadoAbandonado
-                else -> Icons.Default.Schedule to EstadoPendiente
+            // Insignia de estado actual
+            val (iconEstado, colorBgEstado, colorIconoEstado) = when (estadoActual) {
+                ReadingStatus.READING -> Triple(Icons.Default.PlayArrow, EstadoLeyendoBg, EstadoLeyendo)
+                ReadingStatus.PAUSED -> Triple(Icons.Default.Pause, EstadoPausaBg, EstadoPausa)
+                ReadingStatus.FINISHED -> Triple(Icons.Default.Check, EstadoTerminadoBg, EstadoTerminado)
+                ReadingStatus.DROPPED -> Triple(Icons.Default.OutlinedFlag, EstadoAbandonadoBg, EstadoAbandonado)
+                ReadingStatus.TO_READ -> Triple(Icons.Default.Schedule, EstadoPendienteBg, EstadoPendiente)
             }
 
             Box(
                 modifier = Modifier
+                    .align(Alignment.TopEnd)
                     .padding(6.dp)
-                    .size(22.dp)
                     .clip(CircleShape)
-                    .background(colorEstado)
-                    .align(Alignment.TopEnd),
-                contentAlignment = Alignment.Center
+                    .background(colorBgEstado)
+                    .padding(4.dp)
             ) {
                 Icon(
-                    imageVector = iconoEstado,
+                    imageVector = iconEstado,
                     contentDescription = null,
-                    tint = NootBookWhite,
-                    modifier = Modifier.size(13.dp)
+                    tint = colorIconoEstado,
+                    modifier = Modifier.size(12.dp)
                 )
             }
         }
@@ -478,29 +476,31 @@ fun LibroGridItem(
 
         Text(
             text = libro.titulo,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             color = NootBookInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
-        Text(
-            text = libro.autor ?: "Autor desconocido",
-            style = MaterialTheme.typography.labelSmall,
-            color = NootBookMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        libro.autor?.let { autor ->
+            Text(
+                text = autor,
+                style = MaterialTheme.typography.bodySmall,
+                color = NootBookMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
-private fun getEstadoOptionColors(estado: EstadoOption): Pair<Color, Color> {
+fun getEstadoOptionColors(estado: EstadoOption): Pair<Color, Color> {
     return when (estado) {
-        EstadoOption.LEYENDO -> EstadoLeyendo to EstadoLeyendoBg
         EstadoOption.PENDIENTE -> EstadoPendiente to EstadoPendienteBg
-        EstadoOption.TERMINADO -> EstadoTerminado to EstadoTerminadoBg
+        EstadoOption.LEYENDO -> EstadoLeyendo to EstadoLeyendoBg
         EstadoOption.PAUSA -> EstadoPausa to EstadoPausaBg
+        EstadoOption.TERMINADO -> EstadoTerminado to EstadoTerminadoBg
         EstadoOption.ABANDONADO -> EstadoAbandonado to EstadoAbandonadoBg
     }
 }

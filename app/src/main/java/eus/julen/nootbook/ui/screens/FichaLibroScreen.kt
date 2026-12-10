@@ -1,7 +1,6 @@
 package eus.julen.nootbook.ui.screens
 
 import android.net.Uri
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.OutlinedFlag
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -35,12 +34,12 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +50,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,16 +60,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,12 +73,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import eus.julen.nootbook.data.local.entity.Lectura
 import eus.julen.nootbook.data.local.entity.Libro
+import eus.julen.nootbook.data.local.entity.ReadingStatus
+import eus.julen.nootbook.data.local.entity.TrackingMode
 import eus.julen.nootbook.ui.components.NotaCard
 import eus.julen.nootbook.ui.components.SelectorValoracionEstrellas
 import eus.julen.nootbook.ui.components.TopBar
 import eus.julen.nootbook.ui.components.TopBarType
-import eus.julen.nootbook.ui.components.obtenerTextoValoracion
+import eus.julen.nootbook.ui.components.dashedBorder
 import eus.julen.nootbook.ui.theme.EstadoAbandonado
 import eus.julen.nootbook.ui.theme.EstadoLeyendo
 import eus.julen.nootbook.ui.theme.EstadoPausa
@@ -95,6 +92,7 @@ import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
+import eus.julen.nootbook.ui.theme.NootBookRed
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
@@ -104,12 +102,10 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
-private val GoldBadgeBg = Color(0xFFECE0B8)
-private val DangerRed = Color(0xFFC04A3E)
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun FichaLibroScreen(
     modifier: Modifier = Modifier,
@@ -121,13 +117,12 @@ fun FichaLibroScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val libro = uiState.libro
+    val lecturaActiva = uiState.lecturaActiva
 
     var menuExpanded by remember { mutableStateOf(false) }
-    var mostrarDialogoBorrar by remember { mutableStateOf(false) }
     var mostrarSelectorValoracion by remember { mutableStateOf(false) }
     var mostrarEditorResena by remember { mutableStateOf(false) }
-    var sinopsisExpandida by remember { mutableStateOf(false) }
-    var sinopsisTieneOverflow by remember { mutableStateOf(false) }
+    var mostrarDialogoBorrar by remember { mutableStateOf(false) }
 
     if (uiState.isLoading) {
         Box(
@@ -136,7 +131,7 @@ fun FichaLibroScreen(
                 .background(NootBookPaper),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(color = NootBookBlue)
+            Text("Cargando...", color = NootBookMuted)
         }
         return
     }
@@ -153,8 +148,8 @@ fun FichaLibroScreen(
         return
     }
 
-    val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
-    val lecturasReales = maxOf(libro.lecturasCount, if (esTerminado) 1 else 0)
+    val lecturasReales = uiState.totalLecturasCompletadas
+    val esTerminado = lecturaActiva?.estado == ReadingStatus.FINISHED
     val yaLeido = esTerminado || lecturasReales > 0
     val estrellasActuales = libro.valoracion?.let { it / 2f }
 
@@ -163,7 +158,7 @@ fun FichaLibroScreen(
             .fillMaxSize()
             .background(NootBookPaper)
     ) {
-        // --- BARRA SUPERIOR (TopBarType.SECONDARY) ---
+        // --- BARRA SUPERIOR ---
         TopBar(
             type = TopBarType.SECONDARY,
             showTitle = false,
@@ -190,12 +185,12 @@ fun FichaLibroScreen(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Borrar", color = DangerRed, fontWeight = FontWeight.Medium) },
+                    text = { Text("Borrar", color = NootBookRed, fontWeight = FontWeight.Medium) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = null,
-                            tint = DangerRed,
+                            tint = NootBookRed,
                             modifier = Modifier.size(20.dp)
                         )
                     },
@@ -216,13 +211,13 @@ fun FichaLibroScreen(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. CABECERA DEL LIBRO (Portada + Título + Chips + Tick de lecturas + Valoración)
+            // 1. CABECERA DEL LIBRO
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                PortadaConEstado(libro = libro)
+                PortadaConEstado(libro = libro, lectura = lecturaActiva)
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -256,7 +251,7 @@ fun FichaLibroScreen(
                         libro.idioma?.takeIf { it.isNotBlank() }?.let { idioma ->
                             MetadataPill(texto = idioma)
                         }
-                        val totalPags = libro.totalPaginas ?: libro.paginas ?: 0
+                        val totalPags = libro.totalPaginas ?: 0
                         if (totalPags > 0) {
                             val pagsFormateadas = NumberFormat.getIntegerInstance(Locale("es", "ES")).format(totalPags)
                             MetadataPill(texto = "$pagsFormateadas págs.")
@@ -271,7 +266,7 @@ fun FichaLibroScreen(
                         onReleerClick = { viewModel.iniciarRelectura() }
                     )
 
-                    // Píldora de valoración (visible si ya se ha leído alguna vez o tiene valoración)
+                    // Píldora de valoración
                     if (yaLeido || estrellasActuales != null) {
                         RatingBadgePill(
                             estrellas = estrellasActuales,
@@ -282,7 +277,7 @@ fun FichaLibroScreen(
             }
 
             // 2. BARRA DE PROGRESO
-            val (textoProgreso, porcentaje, ratio) = calcularDetalleProgreso(libro)
+            val (textoProgreso, porcentaje, ratio) = calcularDetalleProgreso(libro, lecturaActiva)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -319,93 +314,87 @@ fun FichaLibroScreen(
                 }
             }
 
-            // 3. TARJETA DE SINOPSIS
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = NootBookWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            // 3. SINOPSIS
+            libro.sinopsis?.takeIf { it.isNotBlank() }?.let { sinopsis ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "SINOPSIS",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = NootBookMuted
                     )
-
-                    val sinopsisTexto = libro.sinopsis?.takeIf { it.isNotBlank() }
-                        ?: "Este libro aún no tiene sinopsis."
-
                     Text(
-                        text = sinopsisTexto,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = if (libro.sinopsis.isNullOrBlank()) NootBookMuted else NootBookInk,
-                        maxLines = if (sinopsisExpandida) Int.MAX_VALUE else 4,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { layoutResult ->
-                            if (!sinopsisExpandida) {
-                                sinopsisTieneOverflow = layoutResult.hasVisualOverflow
-                            }
-                        }
+                        text = sinopsis,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NootBookInk,
+                        lineHeight = 22.sp
                     )
-
-                    if (!libro.sinopsis.isNullOrBlank() && (sinopsisTieneOverflow || sinopsisExpandida)) {
-                        Text(
-                            text = if (sinopsisExpandida) "Leer menos" else "Leer más",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = NootBookBlue,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable { sinopsisExpandida = !sinopsisExpandida }
-                                .padding(vertical = 2.dp)
-                        )
-                    }
                 }
             }
 
-            // 4. SECCIÓN DE RESEÑA (Visible si ya se ha terminado al menos una vez)
-            if (yaLeido) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "RESEÑA",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = NootBookMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
+            // 4. RESEÑA / MI OPINIÓN
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "RESEÑA / OPINIÓN",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookMuted
+                )
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { mostrarEditorResena = true },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = NootBookWhite),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
-                    ) {
-                        Text(
-                            text = libro.resena?.takeIf { it.isNotBlank() } ?: "Escribir una reseña",
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = if (libro.resena.isNullOrBlank()) NootBookMuted else NootBookInk,
+                val tieneResena = !libro.resena.isNullOrBlank()
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { mostrarEditorResena = true },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = NootBookWhite),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
+                ) {
+                    if (tieneResena) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp)
-                        )
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = libro.resena.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NootBookInk,
+                                lineHeight = 22.sp
+                            )
+                            Text(
+                                text = "Pulsa para editar la reseña",
+                                fontSize = 11.sp,
+                                color = NootBookMuted
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.RateReview,
+                                contentDescription = null,
+                                tint = NootBookBlue,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Añadir tu opinión sobre este libro...",
+                                fontSize = 13.sp,
+                                color = NootBookMuted
+                            )
+                        }
                     }
                 }
             }
 
             // 5. TARJETA DE FECHAS
-            FechasResumenCard(libro = libro, lecturasReales = lecturasReales)
+            FechasResumenCard(libro = libro, lectura = lecturaActiva, lecturasReales = lecturasReales)
 
             // 6. NOTAS DE ESTE LIBRO
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -437,19 +426,58 @@ fun FichaLibroScreen(
         }
     }
 
-    // --- BOTTOM SHEET: SELECTOR DE VALORACIÓN (MEDIAS ESTRELLAS) ---
+    // --- BOTTOM SHEET: SELECTOR DE VALORACIÓN ---
     if (mostrarSelectorValoracion) {
-        ValoracionBottomSheet(
-            valoracionInicial = estrellasActuales,
-            onDismiss = { mostrarSelectorValoracion = false },
-            onValoracionChanged = { nuevaNota ->
-                viewModel.actualizarValoracion(nuevaNota)
-            },
-            onQuitarValoracion = {
-                viewModel.actualizarValoracion(null)
-                mostrarSelectorValoracion = false
+        var estrellasTemp by remember(estrellasActuales) { mutableFloatStateOf(estrellasActuales ?: 0f) }
+        ModalBottomSheet(
+            onDismissRequest = { mostrarSelectorValoracion = false },
+            containerColor = NootBookWhite
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "VALORAR LIBRO",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookMuted
+                )
+                SelectorValoracionEstrellas(
+                    valoracion = estrellasTemp,
+                    onValoracionChange = { estrellasTemp = it }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (estrellasActuales != null) {
+                        TextButton(
+                            onClick = {
+                                viewModel.actualizarValoracion(null)
+                                mostrarSelectorValoracion = false
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Quitar valoración", color = NootBookRed)
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            viewModel.actualizarValoracion(estrellasTemp)
+                            mostrarSelectorValoracion = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NootBookBlue),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Guardar", color = NootBookWhite)
+                    }
+                }
             }
-        )
+        }
     }
 
     // --- DIÁLOGO PARA ESCRIBIR / EDITAR RESEÑA ---
@@ -525,7 +553,7 @@ fun FichaLibroScreen(
                         mostrarDialogoBorrar = false
                         viewModel.borrarLibro(onDeleted = onBackClick)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = NootBookRed)
                 ) {
                     Text("Borrar", color = NootBookWhite)
                 }
@@ -614,8 +642,8 @@ private fun LecturasTickRow(
 }
 
 @Composable
-private fun PortadaConEstado(libro: Libro) {
-    val (etiquetaEstado, iconoEstado, colorPill) = getEstadoVisualInfo(libro.estado)
+private fun PortadaConEstado(libro: Libro, lectura: Lectura?) {
+    val (etiquetaEstado, iconoEstado, colorPill) = getEstadoVisualInfo(lectura?.estado)
 
     Box(
         modifier = Modifier
@@ -707,7 +735,7 @@ private fun RatingBadgePill(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(GoldBadgeBg)
+            .background(NootBookGold.copy(alpha = 0.15f))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -753,9 +781,10 @@ private fun RatingBadgePill(
 @Composable
 private fun FechasResumenCard(
     libro: Libro,
+    lectura: Lectura?,
     lecturasReales: Int
 ) {
-    val esTerminado = libro.estado.equals("TERMINADO", ignoreCase = true)
+    val esTerminado = lectura?.estado == ReadingStatus.FINISHED
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -764,8 +793,8 @@ private fun FechasResumenCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         if (esTerminado) {
-            val inicio = libro.fechaInicio ?: libro.creadoEn
-            val fin = libro.fechaFin ?: System.currentTimeMillis()
+            val inicio = lectura?.fechaInicio ?: libro.creadoEn
+            val fin = lectura?.fechaFin ?: System.currentTimeMillis()
             val diasDuracion = TimeUnit.MILLISECONDS.toDays((fin - inicio).coerceAtLeast(0L)).coerceAtLeast(1L)
 
             Row(
@@ -794,8 +823,8 @@ private fun FechasResumenCard(
                 )
             }
         } else {
-            val inicio = libro.fechaInicio ?: libro.creadoEn
-            val ultima = libro.ultimaLectura ?: inicio
+            val inicio = lectura?.fechaInicio ?: libro.creadoEn
+            val ultima = lectura?.ultimaLectura ?: inicio
 
             Row(
                 modifier = Modifier
@@ -865,27 +894,22 @@ private fun ColumnaFechaItem(
 
 @Composable
 private fun DashedEscribirNotaCard(onClick: () -> Unit) {
-    val dashColor = NootBookMuted.copy(alpha = 0.45f)
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
+            .clip(RoundedCornerShape(16.dp))
+            .background(NootBookWhite)
+            .dashedBorder(
+                color = NootBookSage.copy(alpha = 0.8f),
+                strokeWidth = 1.5.dp,
+                dashLength = 6.dp,
+                gapLength = 4.dp,
+                cornerRadius = 16.dp
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 16.dp, horizontal = 20.dp),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRoundRect(
-                color = dashColor,
-                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                style = Stroke(
-                    width = 1.2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
-                )
-            )
-        }
-
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -897,133 +921,66 @@ private fun DashedEscribirNotaCard(onClick: () -> Unit) {
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = "Escribir una nota",
-                fontSize = 14.sp,
+                text = "Escribir nota sobre este libro...",
                 fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
                 color = NootBookBlue
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ValoracionBottomSheet(
-    valoracionInicial: Float?,
-    onDismiss: () -> Unit,
-    onValoracionChanged: (Float?) -> Unit,
-    onQuitarValoracion: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var ratingActual by remember(valoracionInicial) {
-        mutableFloatStateOf(valoracionInicial ?: 0f)
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = NootBookWhite
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "TU VALORACIÓN",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = NootBookMuted
-            )
-
-            Text(
-                text = String.format(Locale("es", "ES"), "%.1f", ratingActual),
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = NootBookInk
-            )
-
-            SelectorValoracionEstrellas(
-                valoracion = ratingActual,
-                onValoracionChange = { nueva ->
-                    ratingActual = nueva
-                    onValoracionChanged(if (nueva <= 0f) null else nueva)
-                },
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-
-            Text(
-                text = if (ratingActual > 0f) obtenerTextoValoracion(ratingActual) else "Sin valorar",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (ratingActual > 0f) NootBookGold else NootBookMuted
-            )
-
-            Text(
-                text = "Desliza el dedo o pulsa varias veces para ajustar",
-                fontSize = 12.sp,
-                color = NootBookMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            TextButton(
-                onClick = {
-                    ratingActual = 0f
-                    onQuitarValoracion()
-                }
-            ) {
-                Text(
-                    text = "Quitar valoración",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DangerRed
-                )
-            }
-        }
+private fun calcularDetalleProgreso(libro: Libro, lectura: Lectura?): Triple<String, Int, Float> {
+    if (lectura == null) return Triple("Sin empezar", 0, 0f)
+    return if (lectura.tipoProgreso == TrackingMode.CHAPTERS) {
+        val total = libro.totalCapitulos ?: 0
+        val actual = lectura.capituloActual ?: 0
+        val ratio = if (total > 0) (actual.toFloat() / total).coerceIn(0f, 1f) else 0f
+        val porcentaje = (ratio * 100).toInt()
+        val texto = if (total > 0) "Capítulo $actual de $total" else "Capítulo $actual"
+        Triple(texto, porcentaje, ratio)
+    } else {
+        val total = libro.totalPaginas ?: 0
+        val actual = lectura.paginaActual ?: 0
+        val ratio = if (total > 0) (actual.toFloat() / total).coerceIn(0f, 1f) else 0f
+        val porcentaje = (ratio * 100).toInt()
+        val texto = if (total > 0) "Página $actual de $total" else "Página $actual"
+        Triple(texto, porcentaje, ratio)
     }
 }
 
-private fun getEstadoVisualInfo(estado: String): Triple<String, ImageVector, Color> {
-    return when (estado.uppercase()) {
-        "TERMINADO" -> Triple("Terminado", Icons.Default.Check, EstadoTerminado)
-        "LEYENDO" -> Triple("Leyendo", Icons.Default.PlayArrow, EstadoLeyendo)
-        "PAUSA" -> Triple("En Pausa", Icons.Default.Pause, EstadoPausa)
-        "ABANDONADO" -> Triple("Abandonado", Icons.Default.Close, EstadoAbandonado)
+private fun getEstadoVisualInfo(estado: ReadingStatus?): Triple<String, ImageVector, Color> {
+    return when (estado) {
+        ReadingStatus.READING -> Triple("Leyendo", Icons.Default.PlayArrow, EstadoLeyendo)
+        ReadingStatus.PAUSED -> Triple("En Pausa", Icons.Default.Pause, EstadoPausa)
+        ReadingStatus.FINISHED -> Triple("Terminado", Icons.Default.Check, EstadoTerminado)
+        ReadingStatus.DROPPED -> Triple("Abandonado", Icons.Default.OutlinedFlag, EstadoAbandonado)
         else -> Triple("Pendiente", Icons.Default.Schedule, EstadoPendiente)
     }
 }
 
-private fun calcularDetalleProgreso(libro: Libro): Triple<String, Int, Float> {
-    return if (libro.tipoProgreso.equals("CAPITULOS", ignoreCase = true)) {
-        val total = libro.totalCapitulos ?: 0
-        val actual = libro.capituloActual
-        val ratio = if (total > 0) (actual.toFloat() / total).coerceIn(0f, 1f) else 0f
-        val porcentaje = (ratio * 100).toInt()
-        val texto = if (total > 0) "$actual capítulos leídos de $total" else "$actual capítulos leídos"
-        Triple(texto, porcentaje, ratio)
-    } else {
-        val total = libro.totalPaginas ?: libro.paginas ?: 0
-        val actual = libro.paginaActual
-        val ratio = if (total > 0) (actual.toFloat() / total).coerceIn(0f, 1f) else 0f
-        val porcentaje = (ratio * 100).toInt()
-        val texto = if (total > 0) "$actual páginas leídas de $total" else "$actual páginas leídas"
-        Triple(texto, porcentaje, ratio)
+private fun obtenerTextoValoracion(estrellas: Float): String {
+    return when {
+        estrellas <= 0f -> "Sin valorar"
+        estrellas <= 0.5f -> "Megamierdón"
+        estrellas <= 1.0f -> "Mierdón"
+        estrellas <= 1.5f -> "Pochete"
+        estrellas <= 2.0f -> "Malillo"
+        estrellas <= 2.5f -> "Meh"
+        estrellas <= 3.0f -> "Bien"
+        estrellas <= 3.5f -> "Bueno"
+        estrellas <= 4.0f -> "Muy bueno"
+        estrellas <= 4.5f -> "Lo cambia todo"
+        else -> "Masterpiece"
     }
 }
 
 private fun formatearFechaCorta(millis: Long): String {
-    return try {
-        val sdf = SimpleDateFormat("d MMM yyyy", Locale("es", "ES"))
-        sdf.format(Date(millis)).replace(".", "")
-    } catch (e: Exception) {
-        ""
+    if (millis <= 0) return "-"
+    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale("es", "ES")).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
     }
+    return sdf.format(Date(millis))
 }
 
 private fun formatearTiempoRelativo(timestampMillis: Long): String {
