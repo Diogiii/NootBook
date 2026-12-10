@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,6 +81,7 @@ import eus.julen.nootbook.ui.components.SelectorValoracionEstrellas
 import eus.julen.nootbook.ui.components.TopBar
 import eus.julen.nootbook.ui.components.TopBarType
 import eus.julen.nootbook.ui.components.dashedBorder
+import eus.julen.nootbook.ui.components.obtenerTextoValoracion
 import eus.julen.nootbook.ui.theme.EstadoAbandonado
 import eus.julen.nootbook.ui.theme.EstadoLeyendo
 import eus.julen.nootbook.ui.theme.EstadoPausa
@@ -870,25 +870,41 @@ private fun ColumnaFechaItem(
         modifier = modifier.padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(
-            text = etiqueta,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = NootBookMuted
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                text = etiqueta,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = NootBookMuted,
+                maxLines = 1,
+                softWrap = false
+            )
+            if (subtitulo != null) {
+                Box(
+                    modifier = Modifier
+                        .size(2.dp)
+                        .clip(CircleShape)
+                        .background(NootBookMuted)
+                )
+                Text(
+                    text = subtitulo,
+                    fontSize = 12.sp,
+                    color = NootBookMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Text(
             text = valor,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = NootBookInk
+            color = NootBookInk,
+            maxLines = 1
         )
-        if (subtitulo != null) {
-            Text(
-                text = subtitulo,
-                fontSize = 11.sp,
-                color = NootBookMuted
-            )
-        }
     }
 }
 

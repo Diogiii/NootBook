@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,9 +21,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import eus.julen.nootbook.ui.components.AddOptionsPopup
 import eus.julen.nootbook.ui.components.BottomNavBar
+import eus.julen.nootbook.ui.components.NootBookTab
 import eus.julen.nootbook.ui.components.TopBar
 import eus.julen.nootbook.ui.components.TopBarType
-import eus.julen.nootbook.ui.components.NootBookTab
 import eus.julen.nootbook.ui.screens.AddEditLibroScreen
 import eus.julen.nootbook.ui.screens.AddEditNotaScreen
 import eus.julen.nootbook.ui.screens.BibliotecaScreen
@@ -147,7 +148,10 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = NootBookRoutes.HOME,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(
+                top = if (isFichaLibroScreen) 0.dp else innerPadding.calculateTopPadding(),
+                bottom = innerPadding.calculateBottomPadding()
+            )
         ) {
             composable(NootBookRoutes.HOME) {
                 HomeScreen(
