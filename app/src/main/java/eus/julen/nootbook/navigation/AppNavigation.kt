@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,9 +43,12 @@ object NootBookRoutes {
 }
 
 @Composable
-fun AppNavigation() {
-    val navController = rememberNavController()
-
+fun AppNavigation(
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+    isDarkMode: Boolean = false,
+    onToggleDarkMode: () -> Unit = {}
+) {
     var showAddMenu by remember { mutableStateOf(false) }
     var onSaveClickAction by remember { mutableStateOf<() -> Unit>({}) }
 
@@ -93,10 +97,14 @@ fun AppNavigation() {
 
     Scaffold(
         topBar = {
-            if (!isFichaLibroScreen) {
+            if (isAddEditScreen) {
                 TopBar(
                     title = title,
                     type = topBarType,
+                    isPerfilScreen = currentRoute == NootBookRoutes.PERFIL,
+                    isDarkMode = isDarkMode,
+                    onToggleDarkMode = onToggleDarkMode,
+                    onEditarPerfilClick = { },
                     onBackClick = { navController.popBackStack() },
                     onCloseClick = { navController.popBackStack() },
                     onSaveClick = { onSaveClickAction() },
@@ -149,7 +157,7 @@ fun AppNavigation() {
             navController = navController,
             startDestination = NootBookRoutes.HOME,
             modifier = Modifier.padding(
-                top = if (isFichaLibroScreen) 0.dp else innerPadding.calculateTopPadding(),
+                top = if (isMainScreen || isFichaLibroScreen) 0.dp else innerPadding.calculateTopPadding(),
                 bottom = innerPadding.calculateBottomPadding()
             )
         ) {
@@ -176,6 +184,13 @@ fun AppNavigation() {
                     },
                     onLibroClick = { libroId ->
                         navController.navigate("${NootBookRoutes.FICHA_LIBRO}/$libroId")
+                    },
+                    onIrAPendientesClick = {
+                        navController.navigate(NootBookRoutes.BIBLIOTECA) {
+                            popUpTo(NootBookRoutes.HOME) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 )
             }
@@ -206,7 +221,13 @@ fun AppNavigation() {
             }
 
             composable(NootBookRoutes.PERFIL) {
-                PlaceholderScreen("Perfil")
+                eus.julen.nootbook.ui.screens.PerfilScreen(
+                    isDarkMode = isDarkMode,
+                    onToggleDarkMode = onToggleDarkMode,
+                    onLibroClick = { libroId ->
+                        navController.navigate("${NootBookRoutes.FICHA_LIBRO}/$libroId")
+                    }
+                )
             }
 
             // Detalle / Ficha de Libro

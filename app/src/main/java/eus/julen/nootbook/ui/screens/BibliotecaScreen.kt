@@ -68,6 +68,8 @@ import eus.julen.nootbook.data.local.entity.ReadingStatus
 import eus.julen.nootbook.data.local.relation.LibroConLecturas
 import eus.julen.nootbook.ui.components.EmptyStateCard
 import eus.julen.nootbook.ui.components.FiltroBibliotecaBottomSheet
+import eus.julen.nootbook.ui.components.TopBar
+import eus.julen.nootbook.ui.components.TopBarType
 import eus.julen.nootbook.ui.theme.EstadoAbandonado
 import eus.julen.nootbook.ui.theme.EstadoAbandonadoBg
 import eus.julen.nootbook.ui.theme.EstadoLeyendo
@@ -79,16 +81,14 @@ import eus.julen.nootbook.ui.theme.EstadoPendienteBg
 import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.EstadoTerminadoBg
 import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookRed
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
-import eus.julen.nootbook.ui.theme.TagCita
-import eus.julen.nootbook.ui.theme.TagPensamiento
-import eus.julen.nootbook.ui.theme.TagPregunta
-import eus.julen.nootbook.ui.theme.TagResumen
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.BibliotecaViewModel
 import eus.julen.nootbook.ui.viewmodels.EstadoOption
@@ -109,234 +109,263 @@ fun BibliotecaScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NootBookPaper)
-            .padding(horizontal = 16.dp)
+            .background(NootBookBlue)
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // 1. Buscador con botón de ajuste
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = filtros.busquedaQuery,
-                onValueChange = { viewModel.onBusquedaChanged(it) },
-                placeholder = {
-                    Text(text = "Buscar", color = NootBookMuted, fontSize = 14.sp)
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Buscar",
-                        tint = NootBookMuted
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = NootBookWhite,
-                    unfocusedContainerColor = NootBookWhite,
-                    focusedBorderColor = NootBookBlue,
-                    unfocusedBorderColor = NootBookSage,
-                    focusedTextColor = NootBookInk,
-                    unfocusedTextColor = NootBookInk
-                ),
-                modifier = Modifier.weight(1f)
-            )
-
-            IconButton(
-                onClick = { viewModel.toggleMostrarFiltros(true) },
-                modifier = Modifier
-                    .background(
-                        if (filtros.totalFiltrosActivos > 0) NootBookBlue else NootBookWhite,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = "Filtrar",
-                    tint = if (filtros.totalFiltrosActivos > 0) NootBookWhite else NootBookInk
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // 2. Barra de Chips y Botón Corazón
-        Row(
+        // --- BLOQUE HERO AZUL SUPERIOR (INCLUYE TOPBAR, BUSCADOR Y CHIPS DE FILTRO) ---
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 20.dp)
         ) {
-            // Botón Favoritos
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(if (filtros.soloFavoritos) NootBookRed else NootBookWhite)
-                    .clickable {
-                        viewModel.aplicarFiltros(filtros.copy(soloFavoritos = !filtros.soloFavoritos))
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (filtros.soloFavoritos) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = "Favoritos",
-                    tint = if (filtros.soloFavoritos) NootBookWhite else NootBookMuted,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            // Chip "Todos"
-            val esTodos = filtros.estadosSeleccionados.isEmpty()
-            FilterChip(
-                selected = esTodos,
-                onClick = {
-                    viewModel.aplicarFiltros(filtros.copy(estadosSeleccionados = emptySet()))
-                },
-                label = { Text(text = "Todos", fontSize = 13.sp) },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = NootBookWhite,
-                    labelColor = NootBookMuted,
-                    selectedContainerColor = NootBookBlue,
-                    selectedLabelColor = NootBookWhite
-                )
+            TopBar(
+                title = "Biblioteca",
+                type = TopBarType.MAIN
             )
 
-            // Chips de Estado
-            EstadoOption.entries.forEach { estado ->
-                val isSelected = filtros.estadosSeleccionados.size == 1 && filtros.estadosSeleccionados.contains(estado)
-                val (colorEstado, _) = getEstadoOptionColors(estado)
+            Spacer(modifier = Modifier.height(4.dp))
 
-                FilterChip(
-                    selected = isSelected,
-                    onClick = {
-                        val nuevoEstadoSet = if (isSelected) emptySet() else setOf(estado)
-                        viewModel.aplicarFiltros(filtros.copy(estadosSeleccionados = nuevoEstadoSet))
+            // 1. Buscador con botón de ajuste
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = filtros.busquedaQuery,
+                    onValueChange = { viewModel.onBusquedaChanged(it) },
+                    placeholder = {
+                        Text(text = "Buscar en tu biblioteca...", color = NootBookLightBlue, fontSize = 14.sp)
                     },
-                    label = {
-                        Text(
-                            text = estado.state,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Buscar",
+                            tint = NootBookLightBlue
                         )
                     },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = NootBookWhite,
-                        labelColor = NootBookMuted,
-                        selectedContainerColor = colorEstado,
-                        selectedLabelColor = NootBookWhite
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = NootBookWhite.copy(alpha = 0.15f),
+                        unfocusedContainerColor = NootBookWhite.copy(alpha = 0.15f),
+                        focusedBorderColor = NootBookLightBlue,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedTextColor = NootBookWhite,
+                        unfocusedTextColor = NootBookWhite
                     ),
+                    modifier = Modifier.weight(1f)
                 )
+
+                IconButton(
+                    onClick = { viewModel.toggleMostrarFiltros(true) },
+                    modifier = Modifier
+                        .background(
+                            if (filtros.totalFiltrosActivos > 0) NootBookGold else NootBookWhite.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = "Filtrar",
+                        tint = NootBookWhite
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 2. Barra de Chips y Botón Corazón
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Botón Favoritos
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(if (filtros.soloFavoritos) NootBookRed else NootBookWhite.copy(alpha = 0.2f))
+                        .clickable {
+                            viewModel.aplicarFiltros(filtros.copy(soloFavoritos = !filtros.soloFavoritos))
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (filtros.soloFavoritos) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = "Favoritos",
+                        tint = NootBookWhite,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                // Chip "Todos"
+                val esTodos = filtros.estadosSeleccionados.isEmpty()
+                FilterChip(
+                    selected = esTodos,
+                    onClick = {
+                        viewModel.aplicarFiltros(filtros.copy(estadosSeleccionados = emptySet()))
+                    },
+                    label = { Text(text = "Todos", fontSize = 13.sp) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = NootBookWhite.copy(alpha = 0.15f),
+                        labelColor = NootBookWhite,
+                        selectedContainerColor = NootBookWhite,
+                        selectedLabelColor = NootBookBlue
+                    )
+                )
+
+                // Chips de Estado
+                EstadoOption.entries.forEach { estado ->
+                    val isSelected = filtros.estadosSeleccionados.size == 1 && filtros.estadosSeleccionados.contains(estado)
+                    val (colorEstado, _) = getEstadoOptionColors(estado)
+
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            val nuevoEstadoSet = if (isSelected) emptySet() else setOf(estado)
+                            viewModel.aplicarFiltros(filtros.copy(estadosSeleccionados = nuevoEstadoSet))
+                        },
+                        label = {
+                            Text(
+                                text = estado.state,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = NootBookWhite.copy(alpha = 0.15f),
+                            labelColor = NootBookWhite,
+                            selectedContainerColor = colorEstado,
+                            selectedLabelColor = NootBookWhite
+                        )
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // 3. Grid Principal de Libros (3 Columnas)
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            modifier = Modifier.fillMaxSize()
+        // --- SECCIÓN INFERIOR CLARA CON BORDES SUPERIORES REDONDEADOS (28.dp) ---
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 28.dp,
+                        topEnd = 28.dp,
+                        bottomStart = 0.dp,
+                        bottomEnd = 0.dp
+                    )
+                )
+                .background(MaterialTheme.colorScheme.background)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
-            val soloPendientes = filtros.estadosSeleccionados.size == 1 &&
-                    filtros.estadosSeleccionados.any {
-                        it == EstadoOption.PENDIENTE || it.name.equals("PENDIENTE", ignoreCase = true)
-                    }
+            // Grid Principal de Libros (3 Columnas)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                val soloPendientes = filtros.estadosSeleccionados.size == 1 &&
+                        filtros.estadosSeleccionados.any {
+                            it == EstadoOption.PENDIENTE || it.name.equals("PENDIENTE", ignoreCase = true)
+                        }
 
-            if (soloPendientes && uiState.listaLibros.isNotEmpty()) {
-                item(span = { GridItemSpan(3) }) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val libroAleatorio = uiState.listaLibros.randomOrNull()
-                                libroAleatorio?.let { onLibroClick(it.libro.id) }
-                            },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = NootBookBlue)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                if (soloPendientes && uiState.listaLibros.isNotEmpty()) {
+                    item(span = { GridItemSpan(3) }) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val libroAleatorio = uiState.listaLibros.randomOrNull()
+                                    libroAleatorio?.let { onLibroClick(it.libro.id) }
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = NootBookBlue)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Casino,
-                                contentDescription = null,
-                                tint = NootBookWhite,
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = "Elegir libro aleatoriamente",
-                                    color = NootBookWhite,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Casino,
+                                    contentDescription = null,
+                                    tint = NootBookWhite,
+                                    modifier = Modifier.size(28.dp)
                                 )
-                                Text(
-                                    text = "Deja que la app decida qué leer",
-                                    color = NootBookSage,
-                                    fontSize = 11.sp
-                                )
+                                Column {
+                                    Text(
+                                        text = "Elegir libro aleatoriamente",
+                                        color = NootBookWhite,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        text = "Deja que la app decida qué leer",
+                                        color = NootBookSage,
+                                        fontSize = 11.sp
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            if (uiState.listaLibros.isEmpty()) {
-                item(span = { GridItemSpan(3) }) {
-                    Spacer(modifier = Modifier.height(24.dp))
+                if (uiState.listaLibros.isEmpty()) {
+                    item(span = { GridItemSpan(3) }) {
+                        Spacer(modifier = Modifier.height(24.dp))
 
-                    val hayFiltrosOFirmaBuscador = filtros.busquedaQuery.isNotBlank() || filtros.totalFiltrosActivos > 0
+                        val hayFiltrosOFirmaBuscador = filtros.busquedaQuery.isNotBlank() || filtros.totalFiltrosActivos > 0
 
-                    EmptyStateCard(
-                        icon = Icons.Outlined.AutoStories,
-                        title = if (hayFiltrosOFirmaBuscador) {
-                            "Sin resultados"
-                        } else {
-                            "Tu biblioteca está vacía"
-                        },
-                        description = if (hayFiltrosOFirmaBuscador) {
-                            "No encontramos ningún libro que coincida con tus criterios."
-                        } else {
-                            "¡Añade tu primer libro para empezar a gestionar tus lecturas!"
-                        },
-                        buttonText = if (hayFiltrosOFirmaBuscador) {
-                            "Limpiar filtros"
-                        } else {
-                            "Añadir libro"
-                        },
-                        onButtonClick = {
-                            if (hayFiltrosOFirmaBuscador) {
-                                viewModel.restablecerFiltros()
+                        EmptyStateCard(
+                            icon = Icons.Outlined.AutoStories,
+                            title = if (hayFiltrosOFirmaBuscador) {
+                                "Sin resultados"
                             } else {
-                                onAddLibroClick()
+                                "Tu biblioteca está vacía"
+                            },
+                            description = if (hayFiltrosOFirmaBuscador) {
+                                "No encontramos ningún libro que coincida con tus criterios."
+                            } else {
+                                "¡Añade tu primer libro para empezar a gestionar tus lecturas!"
+                            },
+                            buttonText = if (hayFiltrosOFirmaBuscador) {
+                                "Limpiar filtros"
+                            } else {
+                                "Añadir libro"
+                            },
+                            onButtonClick = {
+                                if (hayFiltrosOFirmaBuscador) {
+                                    viewModel.restablecerFiltros()
+                                } else {
+                                    onAddLibroClick()
+                                }
                             }
-                        }
-                    )
-                }
-            } else {
-                items(
-                    items = uiState.listaLibros,
-                    key = { item -> item.libro.id }
-                ) { item ->
-                    LibroGridItem(
-                        item = item,
-                        onClick = { onLibroClick(item.libro.id) }
-                    )
+                        )
+                    }
+                } else {
+                    items(
+                        items = uiState.listaLibros,
+                        key = { item -> item.libro.id }
+                    ) { item ->
+                        LibroGridItem(
+                            item = item,
+                            onClick = { onLibroClick(item.libro.id) }
+                        )
+                    }
                 }
             }
         }
     }
+
     if (uiState.mostrarBottomSheetFiltros) {
         FiltroBibliotecaBottomSheet(
             sheetState = sheetState,
@@ -357,8 +386,6 @@ fun LibroGridItem(
     val libro = item.libro
     val lecturas = item.lecturas
     val ultimaLectura = lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
-    val lecturasCompletadas = lecturas.count { it.estado == ReadingStatus.FINISHED }
-    val esTerminado = ultimaLectura?.estado == ReadingStatus.FINISHED
 
     val estadoActual = ultimaLectura?.estado ?: ReadingStatus.TO_READ
 
@@ -417,42 +444,13 @@ fun LibroGridItem(
                 }
             }
 
-            // Insignia de lecturas previas o múltiples lecturas
-            if (lecturasCompletadas > 0) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp)
-                        .clip(CircleShape)
-                        .background(EstadoTerminado.copy(alpha = 0.92f))
-                        .padding(horizontal = 6.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    if (!esTerminado) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Lecturas previas",
-                            tint = NootBookWhite,
-                            modifier = Modifier.size(11.dp)
-                        )
-                    }
-                    Text(
-                        text = "${lecturasCompletadas}x",
-                        color = NootBookWhite,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // Insignia de estado actual
+            // Insignia de estado actual (Invertido: exterior color intenso, interior icono blanco)
             val (iconEstado, colorBgEstado, colorIconoEstado) = when (estadoActual) {
-                ReadingStatus.READING -> Triple(Icons.Default.PlayArrow, EstadoLeyendoBg, EstadoLeyendo)
-                ReadingStatus.PAUSED -> Triple(Icons.Default.Pause, EstadoPausaBg, EstadoPausa)
-                ReadingStatus.FINISHED -> Triple(Icons.Default.Check, EstadoTerminadoBg, EstadoTerminado)
-                ReadingStatus.DROPPED -> Triple(Icons.Default.OutlinedFlag, EstadoAbandonadoBg, EstadoAbandonado)
-                ReadingStatus.TO_READ -> Triple(Icons.Default.Schedule, EstadoPendienteBg, EstadoPendiente)
+                ReadingStatus.READING -> Triple(Icons.Default.PlayArrow, EstadoLeyendo, NootBookWhite)
+                ReadingStatus.PAUSED -> Triple(Icons.Default.Pause, EstadoPausa, NootBookWhite)
+                ReadingStatus.FINISHED -> Triple(Icons.Default.Check, EstadoTerminado, NootBookWhite)
+                ReadingStatus.DROPPED -> Triple(Icons.Default.OutlinedFlag, EstadoAbandonado, NootBookWhite)
+                ReadingStatus.TO_READ -> Triple(Icons.Default.Schedule, EstadoPendiente, NootBookWhite)
             }
 
             Box(

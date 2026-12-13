@@ -25,12 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eus.julen.nootbook.ui.theme.EstadoPausa
 import eus.julen.nootbook.ui.theme.EstadoPausaBg
-import eus.julen.nootbook.ui.theme.NootBookInk
-import eus.julen.nootbook.ui.theme.NootBookMuted
-import eus.julen.nootbook.ui.theme.NootBookWhite
 
 @Composable
 fun StreakCard(
@@ -41,7 +37,7 @@ fun StreakCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = NootBookWhite),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
@@ -55,13 +51,13 @@ fun StreakCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(if (diasRacha > 0) EstadoPausaBg else NootBookWhite),
+                    .background(if (diasRacha > 0) EstadoPausaBg else MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.LocalFireDepartment,
                     contentDescription = "Racha de lectura",
-                    tint = if (diasRacha > 0) EstadoPausa else NootBookMuted,
+                    tint = if (diasRacha > 0) EstadoPausa else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -81,7 +77,7 @@ fun StreakCard(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = NootBookInk
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -94,7 +90,7 @@ fun StreakCard(
                         else -> "Registra una sesión hoy para empezar tu racha"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = NootBookMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

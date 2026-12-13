@@ -15,6 +15,9 @@ interface SesionDao {
     @Query("SELECT * FROM sesiones WHERE lecturaId = :lecturaId ORDER BY fecha DESC")
     fun obtenerPorLectura(lecturaId: Int): Flow<List<Sesion>>
 
+    @Query("SELECT * FROM sesiones ORDER BY fecha DESC")
+    fun obtenerTodas(): Flow<List<Sesion>>
+
     @Query("SELECT fecha FROM sesiones ORDER BY fecha DESC")
     fun obtenerTodasLasFechas(): Flow<List<Long>>
 

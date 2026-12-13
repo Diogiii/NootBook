@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
@@ -33,6 +32,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,11 +55,10 @@ import coil.request.ImageRequest
 import eus.julen.nootbook.data.local.entity.Lectura
 import eus.julen.nootbook.data.local.entity.Libro
 import eus.julen.nootbook.data.local.entity.TrackingMode
-import eus.julen.nootbook.ui.theme.EstadoTerminado
+import eus.julen.nootbook.ui.theme.Lora
 import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
-import eus.julen.nootbook.ui.theme.NootBookPaper
+import eus.julen.nootbook.ui.theme.NootBookRed
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -68,7 +67,6 @@ import java.util.concurrent.TimeUnit
 fun LibroLeyendoCard(
     libro: Libro,
     lectura: Lectura?,
-    totalLecturasCompletadas: Int = 0,
     onRegistrarSesionClick: () -> Unit,
     onAddNotaClick: () -> Unit,
     onEditarLibroClick: () -> Unit,
@@ -87,7 +85,7 @@ fun LibroLeyendoCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NootBookWhite),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -107,7 +105,7 @@ fun LibroLeyendoCard(
                         .width(90.dp)
                         .aspectRatio(0.68f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(NootBookBlue)
+                        .background(NootBookRed)
                         .clickable { onLibroClick() }
                 ) {
                     if (!libro.portadaUri.isNullOrBlank()) {
@@ -144,21 +142,21 @@ fun LibroLeyendoCard(
 
                 // Información del libro
                 Column(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = libro.titulo,
-                            fontFamily = FontFamily.Serif,
+                            fontFamily = Lora,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            lineHeight = 22.sp,
-                            color = NootBookInk,
-                            minLines = 2,
+                            fontSize = 17.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
@@ -172,7 +170,7 @@ fun LibroLeyendoCard(
                             Icon(
                                 imageVector = Icons.Default.MoreHoriz,
                                 contentDescription = "Opciones del libro",
-                                tint = NootBookMuted,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .size(22.dp)
                                     .clip(CircleShape)
@@ -182,15 +180,15 @@ fun LibroLeyendoCard(
                             DropdownMenu(
                                 expanded = menuExpanded,
                                 onDismissRequest = { menuExpanded = false },
-                                containerColor = NootBookWhite
+                                containerColor = MaterialTheme.colorScheme.surface
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Editar libro", color = NootBookInk) },
+                                    text = { Text("Editar libro", color = MaterialTheme.colorScheme.onSurface) },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Outlined.Edit,
                                             contentDescription = null,
-                                            tint = NootBookInk,
+                                            tint = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     },
@@ -201,12 +199,12 @@ fun LibroLeyendoCard(
                                 )
 
                                 DropdownMenuItem(
-                                    text = { Text("Pausar lectura", color = NootBookInk) },
+                                    text = { Text("Pausar lectura", color = MaterialTheme.colorScheme.onSurface) },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Outlined.Pause,
                                             contentDescription = null,
-                                            tint = NootBookInk,
+                                            tint = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     },
@@ -224,54 +222,23 @@ fun LibroLeyendoCard(
                         Text(
                             text = subtitulo,
                             fontSize = 12.sp,
-                            color = NootBookMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = textoProgreso,
-                            fontSize = 13.sp,
-                            color = NootBookMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
+                    Text(
+                        text = textoProgreso,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                        if (totalLecturasCompletadas > 0) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(EstadoTerminado.copy(alpha = 0.14f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Lecturas previas",
-                                    tint = EstadoTerminado,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = "${totalLecturasCompletadas}x",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = EstadoTerminado
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -283,7 +250,7 @@ fun LibroLeyendoCard(
                                 .weight(1f)
                                 .height(8.dp)
                                 .clip(CircleShape)
-                                .background(NootBookPaper)
+                                .background(MaterialTheme.colorScheme.background)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -296,19 +263,19 @@ fun LibroLeyendoCard(
 
                         Text(
                             text = "${(progresoFloat * 100).toInt()}%",
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = NootBookInk
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     val fechaUltima = lectura?.ultimaLectura ?: lectura?.fechaInicio ?: libro.creadoEn
                     Text(
                         text = "Última lectura: ${formatearTiempoRelativo(fechaUltima)}",
-                        fontSize = 12.sp,
-                        color = NootBookMuted
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

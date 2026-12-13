@@ -30,6 +30,7 @@ object AppViewModelProvider {
         initializer {
             val app = NootBookApplication()
             BibliotecaViewModel(
+                savedStateHandle = createSavedStateHandle(),
                 libroRepository = NootBookDatabase.getLibroRepository(app)
             )
         }
@@ -63,6 +64,16 @@ object AppViewModelProvider {
                 savedStateHandle = createSavedStateHandle(),
                 notaRepository = NootBookDatabase.getNotaRepository(app),
                 libroRepository = NootBookDatabase.getLibroRepository(app)
+            )
+        }
+
+        // PerfilViewModel
+        initializer {
+            val app = NootBookApplication()
+            PerfilViewModel(
+                libroRepository = NootBookDatabase.getLibroRepository(app),
+                notaRepository = NootBookDatabase.getNotaRepository(app),
+                sesionRepository = NootBookDatabase.getSesionRepository(app)
             )
         }
 

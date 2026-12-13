@@ -73,6 +73,19 @@ class HomeViewModel(
             initialValue = emptyList()
         )
 
+    val totalPendientesCount: StateFlow<Int> = todosLosLibrosConLecturas
+        .map { lista ->
+            lista.count { item ->
+                val ultima = item.lecturas.maxByOrNull { it.ultimaLectura ?: it.fechaInicio ?: 0L }
+                ultima == null || ultima.estado == ReadingStatus.TO_READ
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = 0
+        )
+
     val rachaUiState: StateFlow<RachaInfo> = sesionRepository
         .obtenerTodasLasFechas()
         .map { fechas -> calcularRacha(fechas) }

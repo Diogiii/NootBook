@@ -11,6 +11,10 @@ class SesionRepository(
         return sesionDao.obtenerPorLectura(lecturaId)
     }
 
+    fun obtenerTodas(): Flow<List<Sesion>> {
+        return sesionDao.obtenerTodas()
+    }
+
     fun obtenerTodasLasFechas(): Flow<List<Long>> {
         return sesionDao.obtenerTodasLasFechas()
     }

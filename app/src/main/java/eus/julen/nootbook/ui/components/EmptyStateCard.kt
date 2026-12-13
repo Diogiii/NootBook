@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
@@ -34,13 +35,21 @@ fun EmptyStateCard(
     modifier: Modifier = Modifier,
     buttonText: String? = null,
     onButtonClick: (() -> Unit)? = null,
-    isOutlinedButton: Boolean = false
+    isOutlinedButton: Boolean = false,
+    isHeroTheme: Boolean = false
 ) {
+    val borderColor = if (isHeroTheme) NootBookWhite.copy(alpha = 0.35f) else NootBookSage
+    val iconColor = if (isHeroTheme) NootBookLightBlue else NootBookMuted
+    val titleColor = if (isHeroTheme) NootBookWhite else NootBookInk
+    val descriptionColor = if (isHeroTheme) NootBookLightBlue else NootBookMuted
+    val buttonContainerColor = if (isHeroTheme) NootBookWhite else NootBookBlue
+    val buttonContentColor = if (isHeroTheme) NootBookBlue else NootBookWhite
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .dashedBorder(
-                color = NootBookSage,
+                color = borderColor,
                 cornerRadius = 16.dp
             )
             .padding(horizontal = 24.dp, vertical = 28.dp),
@@ -49,7 +58,7 @@ fun EmptyStateCard(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = NootBookMuted,
+            tint = iconColor,
             modifier = Modifier.size(40.dp)
         )
 
@@ -59,7 +68,7 @@ fun EmptyStateCard(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = NootBookInk,
+            color = titleColor,
             textAlign = TextAlign.Center
         )
 
@@ -68,7 +77,7 @@ fun EmptyStateCard(
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = NootBookMuted,
+            color = descriptionColor,
             textAlign = TextAlign.Center
         )
 
@@ -80,7 +89,7 @@ fun EmptyStateCard(
                     onClick = onButtonClick,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = NootBookBlue
+                        contentColor = buttonContentColor
                     )
                 ) {
                     Icon(
@@ -99,13 +108,13 @@ fun EmptyStateCard(
                     onClick = onButtonClick,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = NootBookBlue,
-                        contentColor = NootBookWhite
+                        containerColor = buttonContainerColor,
+                        contentColor = buttonContentColor
                     )
                 ) {
                     Text(
                         text = buttonText,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

@@ -143,7 +143,7 @@ fun NotaCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = NootBookWhite),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(
@@ -196,7 +196,7 @@ fun NotaCard(
                             text = libro.titulo,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = NootBookInk,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -204,7 +204,7 @@ fun NotaCard(
                             Text(
                                 text = autor,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = NootBookMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -217,7 +217,7 @@ fun NotaCard(
                 Text(
                     text = fechaFormateada,
                     fontSize = 12.sp,
-                    color = NootBookMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -226,7 +226,7 @@ fun NotaCard(
                     text = nota.contenido,
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = if (esCita) FontStyle.Italic else FontStyle.Normal,
-                    color = NootBookInk,
+                    color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = 20.sp
                 )
 

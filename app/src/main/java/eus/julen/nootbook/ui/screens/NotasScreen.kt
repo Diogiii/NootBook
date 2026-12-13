@@ -38,6 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,12 +49,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import eus.julen.nootbook.ui.components.EmptyStateCard
 import eus.julen.nootbook.ui.components.FiltrosNotasBottomSheet
 import eus.julen.nootbook.ui.components.NotaCard
+import eus.julen.nootbook.ui.components.TopBar
+import eus.julen.nootbook.ui.components.TopBarType
 import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookRed
-import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.NotasViewModel
@@ -76,190 +81,221 @@ fun NotasScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NootBookPaper)
-            .padding(horizontal = 16.dp)
+            .background(NootBookBlue)
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // --- BLOQUE HERO AZUL SUPERIOR (INCLUYE TOPBAR, BUSCADOR Y BOTONES) ---
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 20.dp)
         ) {
-            Card(
-                onClick = {
-                    val aleatoria = viewModel.obtenerNotaAleatoria()
-                    aleatoria?.let { onNotaClick(it.nota.id) }
-                },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = NootBookWhite),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 18.dp, horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Casino,
-                        contentDescription = null,
-                        tint = NootBookInk,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Nota aleatoria",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = NootBookInk
-                    )
-                }
-            }
-
-            Card(
-                onClick = { viewModel.onFavoritasClick() },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (soloFavoritas) NootBookRed else NootBookWhite
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 18.dp, horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = if (soloFavoritas) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = "Notas favoritas",
-                        tint = if (soloFavoritas) NootBookWhite else NootBookInk,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Favoritas",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (soloFavoritas) NootBookWhite else NootBookInk
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = uiState.busquedaQuery,
-                onValueChange = { viewModel.onBusquedaChanged(it) },
-                placeholder = {
-                    Text(text = "Buscar", color = NootBookMuted, fontSize = 14.sp)
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Buscar",
-                        tint = NootBookMuted
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = NootBookWhite,
-                    unfocusedContainerColor = NootBookWhite,
-                    focusedBorderColor = NootBookBlue,
-                    unfocusedBorderColor = NootBookSage,
-                    focusedTextColor = NootBookInk,
-                    unfocusedTextColor = NootBookInk
-                ),
-                modifier = Modifier.weight(1f)
+            TopBar(
+                title = "Notas",
+                type = TopBarType.MAIN
             )
 
-            IconButton(
-                onClick = { viewModel.toggleMostrarFiltros(true) },
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // 1. Buscador arriba
+            Row(
                 modifier = Modifier
-                    .background(
-                        if (filtros.totalFiltrosActivos > 0) NootBookBlue else NootBookWhite,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    .size(48.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = "Filtrar",
-                    tint = if (filtros.totalFiltrosActivos > 0) NootBookWhite else NootBookInk
+                OutlinedTextField(
+                    value = uiState.busquedaQuery,
+                    onValueChange = { viewModel.onBusquedaChanged(it) },
+                    placeholder = {
+                        Text(text = "Buscar en tus notas...", color = NootBookLightBlue, fontSize = 14.sp)
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Buscar",
+                            tint = NootBookLightBlue
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = NootBookWhite.copy(alpha = 0.15f),
+                        unfocusedContainerColor = NootBookWhite.copy(alpha = 0.15f),
+                        focusedBorderColor = NootBookLightBlue,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedTextColor = NootBookWhite,
+                        unfocusedTextColor = NootBookWhite
+                    ),
+                    modifier = Modifier.weight(1f)
                 )
+
+                IconButton(
+                    onClick = { viewModel.toggleMostrarFiltros(true) },
+                    modifier = Modifier
+                        .background(
+                            if (filtros.totalFiltrosActivos > 0) NootBookGold else NootBookWhite.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FilterList,
+                        contentDescription = "Filtrar",
+                        tint = NootBookWhite
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 2. Tarjetas de Nota Aleatoria y Favoritas debajo del buscador
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(
+                    onClick = {
+                        val aleatoria = viewModel.obtenerNotaAleatoria()
+                        aleatoria?.let { onNotaClick(it.nota.id) }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = NootBookWhite.copy(alpha = 0.15f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp, horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Casino,
+                            contentDescription = null,
+                            tint = NootBookGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Nota aleatoria",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = NootBookWhite
+                        )
+                    }
+                }
+
+                Card(
+                    onClick = { viewModel.onFavoritasClick() },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (soloFavoritas) NootBookRed else NootBookWhite.copy(alpha = 0.15f)
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp, horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (soloFavoritas) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = "Notas favoritas",
+                            tint = NootBookWhite,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Favoritas",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = NootBookWhite
+                        )
+                    }
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (uiState.listaNotas.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = 24.dp),
-            ) {
-                EmptyStateCard(
-                    icon = Icons.Outlined.Edit,
-                    title = if (hayFiltrosOBusqueda) {
-                        "Sin resultados"
-                    } else {
-                        "Tus notas están vacías"
-                    },
-                    description = if (hayFiltrosOBusqueda) {
-                        "No encontramos ninguna nota que coincida con tus criterios."
-                    } else {
-                        "¡Añade tu primera nota si algo te ha llamado la atención leyendo!"
-                    },
-                    buttonText = if (hayFiltrosOBusqueda) {
-                        "Limpiar filtros"
-                    } else {
-                        "Escribir nota"
-                    },
-                    onButtonClick = {
-                        if (hayFiltrosOBusqueda) {
-                            viewModel.onBusquedaChanged("")
-                            viewModel.restablecerFiltros()
-                        } else if (uiState.hayLibros) {
-                            onAddNotaClick()
-                        } else {
-                            Toast.makeText(
-                                context,
-                                "No hay libros en tu biblioteca",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                items(
-                    items = uiState.listaNotas,
-                    key = { item -> item.nota.id }
-                ) { item ->
-                    NotaCard(
-                        notaConLibro = item,
-                        onTickClick = { viewModel.incrementarLecturas(item) },
-                        onFavoritoClick = { viewModel.alternarFavorito(item) },
-                        onEditClick = { onEditarNotaClick(item.nota.id) },
-                        onDeleteClick = { viewModel.borrarNota(item.nota.id) },
-                        onResetLecturasClick = { viewModel.restablecerLecturas(item) }
+        // --- SECCIÓN INFERIOR CLARA CON BORDES SUPERIORES REDONDEADOS (28.dp) ---
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 28.dp,
+                        topEnd = 28.dp,
+                        bottomStart = 0.dp,
+                        bottomEnd = 0.dp
                     )
+                )
+                .background(MaterialTheme.colorScheme.background)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+        ) {
+            if (uiState.listaNotas.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 24.dp),
+                ) {
+                    EmptyStateCard(
+                        icon = Icons.Outlined.Edit,
+                        title = if (hayFiltrosOBusqueda) {
+                            "Sin resultados"
+                        } else {
+                            "Tus notas están vacías"
+                        },
+                        description = if (hayFiltrosOBusqueda) {
+                            "No encontramos ninguna nota que coincida con tus criterios."
+                        } else {
+                            "¡Añade tu primera nota si algo te ha llamado la atención leyendo!"
+                        },
+                        buttonText = if (hayFiltrosOBusqueda) {
+                            "Limpiar filtros"
+                        } else {
+                            "Escribir nota"
+                        },
+                        onButtonClick = {
+                            if (hayFiltrosOBusqueda) {
+                                viewModel.onBusquedaChanged("")
+                                viewModel.restablecerFiltros()
+                            } else if (uiState.hayLibros) {
+                                onAddNotaClick()
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "No hay libros en tu biblioteca",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(
+                        items = uiState.listaNotas,
+                        key = { item -> item.nota.id }
+                    ) { item ->
+                        NotaCard(
+                            notaConLibro = item,
+                            onTickClick = { viewModel.incrementarLecturas(item) },
+                            onFavoritoClick = { viewModel.alternarFavorito(item) },
+                            onEditClick = { onEditarNotaClick(item.nota.id) },
+                            onDeleteClick = { viewModel.borrarNota(item.nota.id) },
+                            onResetLecturasClick = { viewModel.restablecerLecturas(item) }
+                        )
+                    }
                 }
             }
         }

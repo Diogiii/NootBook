@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.stateIn
 import java.util.Calendar
 import java.util.TimeZone
 
+import androidx.lifecycle.SavedStateHandle
+
 data class BibliotecaUiState(
     val listaLibros: List<LibroConLecturas> = emptyList(),
     val filtrosState: FiltroBibliotecaState = FiltroBibliotecaState(),
@@ -21,10 +23,19 @@ data class BibliotecaUiState(
 )
 
 class BibliotecaViewModel(
+    savedStateHandle: SavedStateHandle? = null,
     private val libroRepository: LibroRepository
 ) : ViewModel() {
 
-    private val _filtrosState = MutableStateFlow(FiltroBibliotecaState())
+    private val estadoArg: String? = savedStateHandle?.get<String>("estado")
+
+    private val _filtrosState = MutableStateFlow(
+        if (estadoArg.equals("PENDIENTE", ignoreCase = true)) {
+            FiltroBibliotecaState(estadosSeleccionados = setOf(EstadoOption.PENDIENTE))
+        } else {
+            FiltroBibliotecaState()
+        }
+    )
     private val _mostrarBottomSheetFiltros = MutableStateFlow(false)
 
     val uiState: StateFlow<BibliotecaUiState> = combine(

@@ -21,6 +21,9 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookRed
@@ -57,6 +61,8 @@ fun TopBar(
     subtitle: String? = null,
     showTitle: Boolean = true,
     isFavorite: Boolean = false,
+    isPerfilScreen: Boolean = false,
+    isDarkMode: Boolean = false,
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     onBackClick: () -> Unit = {},
@@ -64,38 +70,70 @@ fun TopBar(
     onFavoriteClick: () -> Unit = {},
     onCloseClick: () -> Unit = {},
     onSaveClick: () -> Unit = {},
+    onToggleDarkMode: () -> Unit = {},
+    onEditarPerfilClick: () -> Unit = {},
     menuExpanded: Boolean = false,
     onDismissMenu: () -> Unit = {},
     menuContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
+    val backgroundColor = if (type == TopBarType.EDITOR) NootBookPaper else NootBookBlue
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(NootBookPaper)
+            .background(backgroundColor)
             .statusBarsPadding()
     ) {
         when (type) {
             TopBarType.MAIN -> {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.Start
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 4.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = NootBookBlue
-                    )
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = NootBookWhite
+                        )
 
-                    Spacer(
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .width(42.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(NootBookGold)
-                    )
+                        Spacer(
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .width(42.dp)
+                                .height(3.5.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(NootBookGold)
+                        )
+                    }
+
+                    if (isPerfilScreen) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            IconButton(onClick = onToggleDarkMode) {
+                                Icon(
+                                    imageVector = if (isDarkMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                    contentDescription = "Alternar Modo Claro/Oscuro",
+                                    tint = NootBookWhite,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+
+                            IconButton(onClick = onEditarPerfilClick) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "Editar Perfil",
+                                    tint = NootBookWhite,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -111,7 +149,7 @@ fun TopBar(
                         Icon(
                             imageVector = Icons.Outlined.ChevronLeft,
                             contentDescription = "Volver",
-                            tint = NootBookInk,
+                            tint = NootBookWhite,
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -125,7 +163,7 @@ fun TopBar(
                                 text = title,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = NootBookInk,
+                                color = NootBookWhite,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -133,7 +171,7 @@ fun TopBar(
                                 Text(
                                     text = sub,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = NootBookMuted,
+                                    color = NootBookLightBlue,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -151,7 +189,7 @@ fun TopBar(
                             Icon(
                                 imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Favorito",
-                                tint = if (isFavorite) NootBookRed else NootBookInk,
+                                tint = if (isFavorite) NootBookGold else NootBookWhite,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -161,7 +199,7 @@ fun TopBar(
                                 Icon(
                                     imageVector = Icons.Default.MoreHoriz,
                                     contentDescription = "Opciones",
-                                    tint = NootBookInk,
+                                    tint = NootBookWhite,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }

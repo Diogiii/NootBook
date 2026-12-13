@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,15 +54,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import eus.julen.nootbook.data.local.entity.Libro
 import eus.julen.nootbook.data.local.entity.TrackingMode
 import eus.julen.nootbook.ui.components.EmptyStateCard
+import eus.julen.nootbook.ui.components.HomeSquareCard
 import eus.julen.nootbook.ui.components.LibroLeyendoCard
 import eus.julen.nootbook.ui.components.NotaCard
 import eus.julen.nootbook.ui.components.RegistrarSesionBottomSheet
 import eus.julen.nootbook.ui.components.StreakCard
+import eus.julen.nootbook.ui.components.TopBar
+import eus.julen.nootbook.ui.components.TopBarType
+import eus.julen.nootbook.ui.theme.EstadoPendiente
+import eus.julen.nootbook.ui.theme.EstadoPendienteBg
 import eus.julen.nootbook.ui.theme.NootBookBlue
 import eus.julen.nootbook.ui.theme.NootBookInk
+import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookWhite
+import eus.julen.nootbook.ui.theme.TagPensamiento
+import eus.julen.nootbook.ui.theme.TagPensamientoBg
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.HomeViewModel
 
@@ -74,12 +85,14 @@ fun HomeScreen(
     onRegistrarSesionClick: (Libro) -> Unit = {},
     onEditarLibroClick: (Int) -> Unit = {},
     onEditarNotaClick: (Int) -> Unit = {},
-    onLibroClick: (Int) -> Unit = {}
+    onLibroClick: (Int) -> Unit = {},
+    onIrAPendientesClick: () -> Unit = {}
 ) {
     val notasConLibro by viewModel.notasUiState.collectAsStateWithLifecycle()
     val librosLeyendo by viewModel.librosLeyendoUiState.collectAsStateWithLifecycle()
     val todosLosLibros by viewModel.todosLosLibros.collectAsStateWithLifecycle()
     val rachaInfo by viewModel.rachaUiState.collectAsStateWithLifecycle()
+    val totalPendientes by viewModel.totalPendientesCount.collectAsStateWithLifecycle()
 
     val idsLeyendo = remember(librosLeyendo) { librosLeyendo.map { it.libro.id }.toSet() }
     val librosDisponibles = remember(todosLosLibros, idsLeyendo) {
@@ -100,203 +113,259 @@ fun HomeScreen(
 
     var mostrarSelectorLibro by remember { mutableStateOf(false) }
     var libroParaSesion by remember { mutableStateOf<Libro?>(null) }
+    var mostrarDialogoEnBuscaDe by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(NootBookPaper)
+            .background(NootBookBlue)
             .verticalScroll(rememberScrollState())
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // --- CABECERA CONTINUAR CON... ---
-        Row(
+        // --- BLOQUE HERO AZUL SUPERIOR (INCLUYE TOPBAR Y CONTINUAR CON...) ---
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 28.dp, end = 20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 20.dp)
         ) {
-            Text(
-                text = "CONTINUAR CON...",
-                style = MaterialTheme.typography.labelLarge,
-                color = NootBookMuted
+            TopBar(
+                title = "NootBook",
+                type = TopBarType.MAIN
             )
 
-            if (librosLeyendo.isNotEmpty()) {
-                TextButton(
-                    onClick = {
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // CABECERA CONTINUAR CON...
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "CONTINUAR CON...",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = NootBookLightBlue
+                )
+
+                if (librosLeyendo.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            if (librosDisponibles.isNotEmpty()) {
+                                mostrarSelectorLibro = true
+                            } else {
+                                onAddLibroClick()
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = "+ Añadir",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NootBookWhite
+                        )
+                    }
+                }
+            }
+
+            if (librosLeyendo.isEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                EmptyStateCard(
+                    icon = Icons.Outlined.AutoStories,
+                    title = "No hay libros leyendo",
+                    description = "Añade un libro o elige uno de tu biblioteca para verlo aquí.",
+                    buttonText = if (librosDisponibles.isNotEmpty()) "Elegir libro" else "Añadir libro",
+                    onButtonClick = {
                         if (librosDisponibles.isNotEmpty()) {
                             mostrarSelectorLibro = true
                         } else {
                             onAddLibroClick()
                         }
+                    },
+                    isHeroTheme = true,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            } else {
+                LaunchedEffect(librosLeyendo.firstOrNull()?.libro?.id) {
+                    if (librosLeyendo.isNotEmpty() && pagerState.currentPage != 0) {
+                        pagerState.scrollToPage(0)
                     }
-                ) {
-                    Text(
-                        text = "+ Añadir",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = NootBookBlue
+                }
+
+                HorizontalPager(
+                    state = pagerState,
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    pageSpacing = 12.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) { page ->
+                    val item = librosLeyendo[page]
+                    LibroLeyendoCard(
+                        libro = item.libro,
+                        lectura = item.lecturaActiva,
+                        onLibroClick = { onLibroClick(item.libro.id) },
+                        onRegistrarSesionClick = {
+                            libroParaSesion = item.libro
+                            onRegistrarSesionClick(item.libro)
+                        },
+                        onAddNotaClick = { onAddNotaLibroClick(item.libro.id) },
+                        onEditarLibroClick = { onEditarLibroClick(item.libro.id) },
+                        onPausarClick = { viewModel.pausarLibro(item.libro) }
                     )
                 }
-            }
-        }
 
-        if (librosLeyendo.isEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            EmptyStateCard(
-                icon = Icons.Outlined.AutoStories,
-                title = "No hay libros leyendo",
-                description = "Añade un libro o elige uno de tu biblioteca para verlo aquí.",
-                buttonText = if (librosDisponibles.isNotEmpty()) "Elegir libro" else "Añadir libro",
-                onButtonClick = {
-                    if (librosDisponibles.isNotEmpty()) {
-                        mostrarSelectorLibro = true
-                    } else {
-                        onAddLibroClick()
-                    }
-                },
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
-        } else {
-            LaunchedEffect(librosLeyendo.firstOrNull()?.libro?.id) {
-                if (librosLeyendo.isNotEmpty() && pagerState.currentPage != 0) {
-                    pagerState.scrollToPage(0)
-                }
-            }
-
-            HorizontalPager(
-                state = pagerState,
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                pageSpacing = 12.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) { page ->
-                val item = librosLeyendo[page]
-                LibroLeyendoCard(
-                    libro = item.libro,
-                    lectura = item.lecturaActiva,
-                    totalLecturasCompletadas = item.totalLecturasCompletadas,
-                    onLibroClick = { onLibroClick(item.libro.id) },
-                    onRegistrarSesionClick = {
-                        libroParaSesion = item.libro
-                        onRegistrarSesionClick(item.libro)
-                    },
-                    onAddNotaClick = { onAddNotaLibroClick(item.libro.id) },
-                    onEditarLibroClick = { onEditarLibroClick(item.libro.id) },
-                    onPausarClick = { viewModel.pausarLibro(item.libro) }
-                )
-            }
-
-            if (librosLeyendo.size > 1) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(librosLeyendo.size) { index ->
-                        val seleccionado = pagerState.currentPage == index
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 3.dp)
-                                .size(if (seleccionado) 8.dp else 6.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (seleccionado) NootBookBlue
-                                    else NootBookMuted.copy(alpha = 0.35f)
-                                )
-                        )
+                if (librosLeyendo.size > 1) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(librosLeyendo.size) { index ->
+                            val seleccionado = pagerState.currentPage == index
+                            Box(
+                                modifier = Modifier
+                                    .padding(horizontal = 3.dp)
+                                    .size(if (seleccionado) 8.dp else 6.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (seleccionado) NootBookWhite
+                                        else NootBookWhite.copy(alpha = 0.35f)
+                                    )
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // --- NOTAS PREVIAS (FILTRADAS POR EL LIBRO ACTIVO DEL CARRUSEL) ---
+        // --- SECCIÓN INFERIOR CLARA (BORDES SUPERIORES REDONDEADOS 28.dp) ---
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 28.dp,
+                        topEnd = 28.dp,
+                        bottomStart = 0.dp,
+                        bottomEnd = 0.dp
+                    )
+                )
+                .background(MaterialTheme.colorScheme.background)
+                .padding(vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
+            // NOTAS PREVIAS
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(32.dp)
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 20.dp)
             ) {
-                Text(
-                    text = "NOTAS PREVIAS",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = NootBookMuted
-                )
-
-                if (notasDelLibroActivo.isNotEmpty() && libroActivo != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(32.dp)
+                        .padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = "Ver todas",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = NootBookBlue,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onVerTodasNotasClick(libroActivo.id) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                        text = "NOTAS PREVIAS",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = NootBookMuted
                     )
-                }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (libroActivo == null) {
-                EmptyStateCard(
-                    icon = Icons.Outlined.AutoStories,
-                    title = "Sin notas",
-                    description = "Selecciona un libro leyendo para ver sus notas.",
-                    buttonText = null,
-                    onButtonClick = null,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else if (notasDelLibroActivo.isEmpty()) {
-                EmptyStateCard(
-                    icon = Icons.Outlined.AutoStories,
-                    title = "Aún no hay notas",
-                    description = "Escribe pensamientos o citas para este libro.",
-                    buttonText = "Escribir nota",
-                    onButtonClick = { onAddNotaLibroClick(libroActivo.id) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else {
-                notasDelLibroActivo.take(3).forEach { item ->
-                    key(item.nota.id) {
-                        NotaCard(
-                            notaConLibro = item,
-                            onTickClick = { viewModel.incrementarLecturas(item) },
-                            onFavoritoClick = { viewModel.alternarFavorito(item) },
-                            onEditClick = { onEditarNotaClick(item.nota.id) },
-                            onDeleteClick = { viewModel.borrarNota(item.nota.id) },
-                            onResetLecturasClick = { viewModel.restablecerLecturas(item) }
+                    if (notasDelLibroActivo.isNotEmpty() && libroActivo != null) {
+                        Text(
+                            text = "Ver todas",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = NootBookBlue,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onVerTodasNotasClick(libroActivo.id) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (libroActivo == null) {
+                    EmptyStateCard(
+                        icon = Icons.Outlined.AutoStories,
+                        title = "Sin notas",
+                        description = "Selecciona un libro leyendo para ver sus notas.",
+                        buttonText = null,
+                        onButtonClick = null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else if (notasDelLibroActivo.isEmpty()) {
+                    EmptyStateCard(
+                        icon = Icons.Outlined.AutoStories,
+                        title = "Aún no hay notas",
+                        description = "Escribe pensamientos o citas para este libro.",
+                        buttonText = "Escribir nota",
+                        onButtonClick = { onAddNotaLibroClick(libroActivo.id) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    notasDelLibroActivo.take(3).forEach { item ->
+                        key(item.nota.id) {
+                            NotaCard(
+                                notaConLibro = item,
+                                onTickClick = { viewModel.incrementarLecturas(item) },
+                                onFavoritoClick = { viewModel.alternarFavorito(item) },
+                                onEditClick = { onEditarNotaClick(item.nota.id) },
+                                onDeleteClick = { viewModel.borrarNota(item.nota.id) },
+                                onResetLecturasClick = { viewModel.restablecerLecturas(item) }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
                     }
                 }
             }
+
+            // TARJETA DE RACHA DE LECTURA
+            StreakCard(
+                diasRacha = rachaInfo.diasRacha,
+                leidoHoy = rachaInfo.leidoHoy,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+
+            // TARJETAS CUADRADAS DE ACCESO RÁPIDO
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HomeSquareCard(
+                    titulo = "Esperando a ser leído",
+                    subtitulo = when (totalPendientes) {
+                        0 -> "Sin pendientes"
+                        1 -> "1 libro"
+                        else -> "$totalPendientes libros"
+                    },
+                    icon = Icons.Outlined.Schedule,
+                    iconBgColor = EstadoPendienteBg,
+                    iconTint = EstadoPendiente,
+                    onClick = onIrAPendientesClick,
+                    modifier = Modifier.weight(1f)
+                )
+
+                HomeSquareCard(
+                    titulo = "En busca de",
+                    subtitulo = "Lista de deseos",
+                    icon = Icons.Outlined.Explore,
+                    iconBgColor = TagPensamientoBg,
+                    iconTint = TagPensamiento,
+                    onClick = { mostrarDialogoEnBuscaDe = true },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // --- TARJETA DE RACHA DE LECTURA ---
-        StreakCard(
-            diasRacha = rachaInfo.diasRacha,
-            leidoHoy = rachaInfo.leidoHoy,
-            modifier = Modifier.padding(horizontal = 20.dp)
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
 
     // --- BOTTOM SHEET PARA SELECCIONAR LIBRO EXISTENTE Y MODO DE PROGRESO ---
@@ -505,5 +574,53 @@ fun HomeScreen(
                 Toast.makeText(context, "Sesión registrada", Toast.LENGTH_SHORT).show()
             }
         )
+    }
+
+    // --- BOTTOM SHEET "EN BUSCA DE" (LISTA DE DESEOS) ---
+    if (mostrarDialogoEnBuscaDe) {
+        ModalBottomSheet(
+            onDismissRequest = { mostrarDialogoEnBuscaDe = false },
+            containerColor = NootBookWhite
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .padding(bottom = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "EN BUSCA DE",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookMuted,
+                    letterSpacing = 1.sp
+                )
+
+                Text(
+                    text = "Lista de deseos",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = NootBookInk
+                )
+
+                Text(
+                    text = "Próximamente podrás guardar y gestionar aquí la lista de libros que quieres conseguir.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NootBookMuted,
+                    textAlign = TextAlign.Center
+                )
+
+                Button(
+                    onClick = { mostrarDialogoEnBuscaDe = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = NootBookBlue),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Entendido", color = NootBookWhite)
+                }
+            }
+        }
     }
 }
