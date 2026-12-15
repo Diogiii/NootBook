@@ -44,7 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import eus.julen.nootbook.R
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,13 +66,12 @@ import eus.julen.nootbook.ui.components.TopBarType
 import eus.julen.nootbook.ui.theme.EstadoPendiente
 import eus.julen.nootbook.ui.theme.EstadoPendienteBg
 import eus.julen.nootbook.ui.theme.NootBookBlue
+import eus.julen.nootbook.ui.theme.NootBookGold
 import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookWhite
-import eus.julen.nootbook.ui.theme.TagPensamiento
-import eus.julen.nootbook.ui.theme.TagPensamientoBg
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.HomeViewModel
 
@@ -145,7 +146,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "CONTINUAR CON...",
+                    text = stringResource(R.string.home_continuar_con),
                     style = MaterialTheme.typography.labelLarge,
                     color = NootBookLightBlue
                 )
@@ -161,7 +162,7 @@ fun HomeScreen(
                         }
                     ) {
                         Text(
-                            text = "+ Añadir",
+                            text = stringResource(R.string.home_anadir),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = NootBookWhite
@@ -174,9 +175,9 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 EmptyStateCard(
                     icon = Icons.Outlined.AutoStories,
-                    title = "No hay libros leyendo",
-                    description = "Añade un libro o elige uno de tu biblioteca para verlo aquí.",
-                    buttonText = if (librosDisponibles.isNotEmpty()) "Elegir libro" else "Añadir libro",
+                    title = stringResource(R.string.home_no_hay_libros_leyendo),
+                    description = stringResource(R.string.home_desc_no_hay_leyendo),
+                    buttonText = if (librosDisponibles.isNotEmpty()) stringResource(R.string.home_elegir_libro) else stringResource(R.string.home_anadir_libro),
                     onButtonClick = {
                         if (librosDisponibles.isNotEmpty()) {
                             mostrarSelectorLibro = true
@@ -271,14 +272,14 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "NOTAS PREVIAS",
+                        text = stringResource(R.string.home_notas_previas),
                         style = MaterialTheme.typography.labelLarge,
                         color = NootBookMuted
                     )
 
                     if (notasDelLibroActivo.isNotEmpty() && libroActivo != null) {
                         Text(
-                            text = "Ver todas",
+                            text = stringResource(R.string.home_ver_todas),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = NootBookBlue,
@@ -295,8 +296,8 @@ fun HomeScreen(
                 if (libroActivo == null) {
                     EmptyStateCard(
                         icon = Icons.Outlined.AutoStories,
-                        title = "Sin notas",
-                        description = "Selecciona un libro leyendo para ver sus notas.",
+                        title = stringResource(R.string.home_sin_notas),
+                        description = stringResource(R.string.home_desc_sin_notas),
                         buttonText = null,
                         onButtonClick = null,
                         modifier = Modifier.fillMaxWidth()
@@ -304,9 +305,9 @@ fun HomeScreen(
                 } else if (notasDelLibroActivo.isEmpty()) {
                     EmptyStateCard(
                         icon = Icons.Outlined.AutoStories,
-                        title = "Aún no hay notas",
-                        description = "Escribe pensamientos o citas para este libro.",
-                        buttonText = "Escribir nota",
+                        title = stringResource(R.string.home_aun_no_hay_notas),
+                        description = stringResource(R.string.home_desc_aun_no_hay_notas),
+                        buttonText = stringResource(R.string.home_escribir_nota),
                         onButtonClick = { onAddNotaLibroClick(libroActivo.id) },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -342,11 +343,11 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 HomeSquareCard(
-                    titulo = "Esperando a ser leído",
+                    titulo = stringResource(R.string.home_esperando_leido),
                     subtitulo = when (totalPendientes) {
-                        0 -> "Sin pendientes"
-                        1 -> "1 libro"
-                        else -> "$totalPendientes libros"
+                        0 -> stringResource(R.string.home_sin_pendientes)
+                        1 -> stringResource(R.string.home_un_pendiente)
+                        else -> stringResource(R.string.home_varios_pendientes, totalPendientes)
                     },
                     icon = Icons.Outlined.Schedule,
                     iconBgColor = EstadoPendienteBg,
@@ -356,11 +357,11 @@ fun HomeScreen(
                 )
 
                 HomeSquareCard(
-                    titulo = "En busca de",
-                    subtitulo = "Lista de deseos",
+                    titulo = stringResource(R.string.home_en_busca_de),
+                    subtitulo = stringResource(R.string.home_lista_deseos),
                     icon = Icons.Outlined.Explore,
-                    iconBgColor = TagPensamientoBg,
-                    iconTint = TagPensamiento,
+                    iconBgColor = NootBookGold.copy(alpha = 0.18f),
+                    iconTint = NootBookGold,
                     onClick = { mostrarDialogoEnBuscaDe = true },
                     modifier = Modifier.weight(1f)
                 )

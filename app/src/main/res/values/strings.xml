@@ -1,3 +1,131 @@
 <resources>
     <string name="app_name">NootBook</string>
+
+    <!-- Navegación y Botones Comunes -->
+    <string name="nav_home">NootBook</string>
+    <string name="nav_notas">Notas</string>
+    <string name="nav_biblioteca">Biblioteca</string>
+    <string name="nav_perfil">Perfil</string>
+    <string name="nav_add_libro">Nuevo Libro</string>
+    <string name="nav_edit_libro">Editar Libro</string>
+    <string name="nav_add_nota">Nueva Nota</string>
+    <string name="nav_edit_nota">Editar Nota</string>
+
+    <string name="btn_guardar">Guardar</string>
+    <string name="btn_cancelar">Cancelar</string>
+    <string name="btn_borrar">Borrar</string>
+    <string name="btn_limpiar">Limpiar</string>
+    <string name="btn_cambiar">Cambiar</string>
+    <string name="btn_elegir">Elegir</string>
+    <string name="btn_volver">Volver</string>
+    <string name="btn_entendido">Entendido</string>
+    <string name="btn_editar">Editar</string>
+    <string name="btn_pausar">Pausar lectura</string>
+
+    <!-- Inicio / HomeScreen -->
+    <string name="home_continuar_con">CONTINUAR CON...</string>
+    <string name="home_anadir">+ Añadir</string>
+    <string name="home_no_hay_libros_leyendo">No hay libros leyendo</string>
+    <string name="home_desc_no_hay_leyendo">Añade un libro o elige uno de tu biblioteca para verlo aquí.</string>
+    <string name="home_elegir_libro">Elegir libro</string>
+    <string name="home_anadir_libro">Añadir libro</string>
+    <string name="home_esperando_leido">Esperando a ser leído</string>
+    <string name="home_sin_pendientes">Sin pendientes</string>
+    <string name="home_un_pendiente">1 libro</string>
+    <string name="home_varios_pendientes">%1$d libros</string>
+    <string name="home_en_busca_de">En busca de</string>
+    <string name="home_lista_deseos">Lista de deseos</string>
+    <string name="home_notas_previas">NOTAS PREVIAS</string>
+    <string name="home_ver_todas">Ver todas</string>
+    <string name="home_sin_notas">Sin notas</string>
+    <string name="home_desc_sin_notas">Selecciona un libro leyendo para ver sus notas.</string>
+    <string name="home_aun_no_hay_notas">Aún no hay notas</string>
+    <string name="home_desc_aun_no_hay_notas">Escribe pensamientos o citas para este libro.</string>
+    <string name="home_escribir_nota">Escribir nota</string>
+    <string name="home_dialog_elige_libro">Elige qué libro vas a leer</string>
+    <string name="home_dialog_medir_progreso">¿Cómo quieres medir el progreso?</string>
+    <string name="home_dialog_por_paginas">Por Páginas</string>
+    <string name="home_dialog_por_capitulos">Por Capítulos</string>
+    <string name="home_dialog_empezar_leer">Empezar a leer</string>
+    <string name="home_dialog_deseos_desc">Próximamente podrás guardar y gestionar aquí la lista de libros que quieres conseguir.</string>
+
+    <!-- BibliotecaScreen -->
+    <string name="biblio_buscar_placeholder">Buscar en tu biblioteca...</string>
+    <string name="biblio_todos">Todos</string>
+    <string name="biblio_elegir_aleatorio">Elegir libro aleatoriamente</string>
+    <string name="biblio_aleatorio_desc">Deja que la app decida qué leer</string>
+    <string name="biblio_sin_resultados">Sin resultados</string>
+    <string name="biblio_sin_resultados_desc">No encontramos ningún libro que coincida con tus criterios.</string>
+    <string name="biblio_vacia">Tu biblioteca está vacía</string>
+    <string name="biblio_vacia_desc">¡Añade tu primer libro para empezar a gestionar tus lecturas!</string>
+    <string name="biblio_limpiar_filtros">Limpiar filtros</string>
+
+    <!-- NotasScreen -->
+    <string name="notas_buscar_placeholder">Buscar en tus notas...</string>
+    <string name="notas_nota_aleatoria">Nota aleatoria</string>
+    <string name="notas_favoritas">Favoritas</string>
+    <string name="notas_vacias">Tus notas están vacías</string>
+    <string name="notas_vacias_desc">¡Añade tu primera nota si algo te ha llamado la atención leyendo!</string>
+    <string name="notas_sin_libros_toast">No hay libros en tu biblioteca</string>
+    <string name="notas_sin_notas_toast">No tienes notas escritas</string>
+
+    <!-- FichaLibroScreen -->
+    <string name="ficha_cargando">Cargando...</string>
+    <string name="ficha_libro_no_encontrado">No se ha encontrado el libro</string>
+    <string name="ficha_sinopsis">SINOPSIS</string>
+    <string name="ficha_resumen_trama">Resumen de la trama</string>
+    <string name="ficha_leer_mas">Leer más...</string>
+    <string name="ficha_mostrar_menos">Mostrar menos</string>
+    <string name="ficha_tu_resena">TU RESEÑA / OPINIÓN</string>
+    <string name="ficha_tu_opinion">Tu opinión</string>
+    <string name="ficha_pulsa_editar_resena">Pulsa para editar la reseña y valoración</string>
+    <string name="ficha_resena_prompt">¿Qué te ha parecido este libro? Pulsa para valorar y escribir tu opinión...</string>
+    <string name="ficha_notas_libro">NOTAS DE ESTE LIBRO</string>
+    <string name="ficha_escribir_nota_prompt">Escribir nota sobre este libro...</string>
+    <string name="ficha_valorar_libro">VALORAR LIBRO</string>
+    <string name="ficha_valoracion_opinion">VALORACIÓN Y OPINIÓN</string>
+    <string name="ficha_quitar_valoracion">Quitar valoración</string>
+    <string name="ficha_dialog_borrar_titulo">Borrar libro</string>
+    <string name="ficha_dialog_borrar_confirm">¿Seguro que quieres eliminar \"%1$s\" y todas sus notas? Esta acción no se puede deshacer.</string>
+
+    <!-- Formulario Libro / Nota -->
+    <string name="form_libro_titulo">Título del libro *</string>
+    <string name="form_libro_autor">Autor</string>
+    <string name="form_libro_paginas">Total de páginas</string>
+    <string name="form_libro_capitulos">Total de capítulos</string>
+    <string name="form_libro_genero">Género</string>
+    <string name="form_libro_idioma">Idioma</string>
+    <string name="form_libro_sinopsis">Sinopsis</string>
+    <string name="form_libro_portada">Foto de portada</string>
+    <string name="form_nota_contenido">Contenido de la nota *</string>
+    <string name="form_nota_pagina">Página</string>
+    <string name="form_nota_capitulo">Capítulo</string>
+    <string name="form_nota_tipo">Tipo de nota</string>
+
+    <!-- Sesiones y Racha -->
+    <string name="session_registrar_sesion">Registrar sesión</string>
+    <string name="session_progreso_actual">Progreso actual</string>
+    <string name="session_marcar_terminado">Marcar libro como terminado</string>
+    <string name="session_confirmar">Confirmar sesión</string>
+    <string name="session_registrada_toast">Sesión registrada</string>
+    <string name="streak_sin_racha">Sin racha activa</string>
+    <string name="streak_un_dia">1 día de racha</string>
+    <string name="streak_dias_seguidos">%1$d días seguidos</string>
+    <string name="streak_leido_hoy">¡Excelente! Has leído hoy</string>
+    <string name="streak_manten_racha">Lee hoy para mantener tu racha</string>
+    <string name="streak_empieza_racha">Registra una sesión hoy para empezar tu racha</string>
+
+    <!-- Perfil -->
+    <string name="perfil_mantenimiento">Perfil en mantenimiento</string>
+    <string name="perfil_mantenimiento_desc">Esta sección se rediseñará en una próxima actualización.</string>
+
+    <!-- Ordenación / Sort -->
+    <string name="sort_mas_reciente">Más reciente primero</string>
+    <string name="sort_mas_antiguo">Más antiguo primero</string>
+    <string name="sort_nombre_az">Nombre (A - Z)</string>
+    <string name="sort_nombre_za">Nombre (Z - A)</string>
+    <string name="sort_mayor_valoracion">Mayor valoración primero</string>
+    <string name="sort_mas_leidas">Más leídas primero</string>
+    <string name="sort_libro_capitulo">Por libro y capítulo</string>
+    <string name="sort_ordenar">Ordenar</string>
 </resources>

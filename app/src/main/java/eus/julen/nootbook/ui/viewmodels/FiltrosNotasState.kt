@@ -37,6 +37,13 @@ data class FiltrosNotasState(
     val soloFavoritas: Boolean = false,
     val ordenSeleccionado: OrdenNotasOption = OrdenNotasOption.MAS_RECIENTES
 ) {
+    val tieneFiltrosAvanzadosActivos: Boolean
+        get() = tiposSeleccionados.isNotEmpty() ||
+                libroIdSeleccionado != null ||
+                !capituloSeleccionado.isNullOrBlank() ||
+                fechaSeleccionada != null ||
+                vecesLeidaSeleccionada != null
+
     val totalFiltrosActivos: Int
         get() {
             var count = 0

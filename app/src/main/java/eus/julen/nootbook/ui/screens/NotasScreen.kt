@@ -2,6 +2,7 @@ package eus.julen.nootbook.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
@@ -26,7 +29,10 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,16 +42,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import eus.julen.nootbook.R
 import eus.julen.nootbook.ui.components.EmptyStateCard
 import eus.julen.nootbook.ui.components.FiltrosNotasBottomSheet
 import eus.julen.nootbook.ui.components.NotaCard
@@ -58,9 +69,21 @@ import eus.julen.nootbook.ui.theme.NootBookLightBlue
 import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookRed
+import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import eus.julen.nootbook.ui.viewmodels.AppViewModelProvider
 import eus.julen.nootbook.ui.viewmodels.NotasViewModel
+import eus.julen.nootbook.ui.viewmodels.OrdenNotasOption
+
+private fun obtenerEtiquetaOrdenNotas(opcion: OrdenNotasOption): String {
+    return when (opcion) {
+        OrdenNotasOption.MAS_RECIENTES -> "Más recientes"
+        OrdenNotasOption.MAS_ANTIGUAS -> "Más antiguas"
+        OrdenNotasOption.LIBRO_Y_CAPITULO -> "Libro (A–Z)"
+        OrdenNotasOption.MAS_LEIDAS -> "Más leídas"
+        OrdenNotasOption.MENOS_LEIDAS -> "Menos leídas"
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +113,7 @@ fun NotasScreen(
                 .padding(bottom = 20.dp)
         ) {
             TopBar(
-                title = "Notas",
+                title = stringResource(R.string.nav_notas),
                 type = TopBarType.MAIN
             )
 
@@ -108,7 +131,7 @@ fun NotasScreen(
                     value = uiState.busquedaQuery,
                     onValueChange = { viewModel.onBusquedaChanged(it) },
                     placeholder = {
-                        Text(text = "Buscar en tus notas...", color = NootBookLightBlue, fontSize = 14.sp)
+                        Text(text = stringResource(R.string.notas_buscar_placeholder), color = NootBookLightBlue, fontSize = 14.sp)
                     },
                     leadingIcon = {
                         Icon(
@@ -134,7 +157,7 @@ fun NotasScreen(
                     onClick = { viewModel.toggleMostrarFiltros(true) },
                     modifier = Modifier
                         .background(
-                            if (filtros.totalFiltrosActivos > 0) NootBookGold else NootBookWhite.copy(alpha = 0.15f),
+                            if (filtros.tieneFiltrosAvanzadosActivos) NootBookGold else NootBookWhite.copy(alpha = 0.15f),
                             shape = RoundedCornerShape(12.dp)
                         )
                         .size(48.dp)
@@ -159,7 +182,15 @@ fun NotasScreen(
                 Card(
                     onClick = {
                         val aleatoria = viewModel.obtenerNotaAleatoria()
-                        aleatoria?.let { onNotaClick(it.nota.id) }
+                        if (aleatoria != null) {
+                            onNotaClick(aleatoria.nota.id)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                R.string.notas_sin_notas_toast,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
@@ -181,7 +212,7 @@ fun NotasScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Nota aleatoria",
+                            text = stringResource(R.string.notas_nota_aleatoria),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = NootBookWhite
@@ -213,7 +244,7 @@ fun NotasScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Favoritas",
+                            text = stringResource(R.string.notas_favoritas),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = NootBookWhite
@@ -238,63 +269,178 @@ fun NotasScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
-            if (uiState.listaNotas.isEmpty()) {
-                Box(
+            var mostrarMenuOrden by remember { mutableStateOf(false) }
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Fila superior: Contador de notas a la izquierda + "Ordenar por: X ▾" a la derecha
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 24.dp),
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    EmptyStateCard(
-                        icon = Icons.Outlined.Edit,
-                        title = if (hayFiltrosOBusqueda) {
-                            "Sin resultados"
-                        } else {
-                            "Tus notas están vacías"
-                        },
-                        description = if (hayFiltrosOBusqueda) {
-                            "No encontramos ninguna nota que coincida con tus criterios."
-                        } else {
-                            "¡Añade tu primera nota si algo te ha llamado la atención leyendo!"
-                        },
-                        buttonText = if (hayFiltrosOBusqueda) {
-                            "Limpiar filtros"
-                        } else {
-                            "Escribir nota"
-                        },
-                        onButtonClick = {
-                            if (hayFiltrosOBusqueda) {
-                                viewModel.onBusquedaChanged("")
-                                viewModel.restablecerFiltros()
-                            } else if (uiState.hayLibros) {
-                                onAddNotaClick()
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "No hay libros en tu biblioteca",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                    Text(
+                        text = if (uiState.listaNotas.size == 1) "1 nota" else "${uiState.listaNotas.size} notas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NootBookMuted
+                    )
+
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { mostrarMenuOrden = true }
+                                .padding(vertical = 4.dp, horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Ordenar por: ",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NootBookMuted
+                            )
+                            Text(
+                                text = obtenerEtiquetaOrdenNotas(filtros.ordenSeleccionado),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = NootBookBlue
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = NootBookBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = mostrarMenuOrden,
+                            onDismissRequest = { mostrarMenuOrden = false },
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.width(220.dp)
+                        ) {
+                            Text(
+                                text = "ORDENAR POR",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = NootBookMuted,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+
+                            val opcionesNotas = listOf(
+                                OrdenNotasOption.MAS_RECIENTES to "Más recientes",
+                                OrdenNotasOption.MAS_ANTIGUAS to "Más antiguas",
+                                null to "",
+                                OrdenNotasOption.LIBRO_Y_CAPITULO to "Libro (A–Z)",
+                                null to "",
+                                OrdenNotasOption.MAS_LEIDAS to "Más leídas",
+                                OrdenNotasOption.MENOS_LEIDAS to "Menos leídas"
+                            )
+
+                            opcionesNotas.forEach { item ->
+                                if (item.first == null) {
+                                    HorizontalDivider(color = NootBookSage.copy(alpha = 0.5f), thickness = 1.dp)
+                                } else {
+                                    val ordenOption = item.first!!
+                                    val esSeleccionado = filtros.ordenSeleccionado == ordenOption
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = item.second,
+                                                    fontWeight = if (esSeleccionado) FontWeight.Bold else FontWeight.Normal,
+                                                    color = if (esSeleccionado) NootBookBlue else MaterialTheme.colorScheme.onSurface,
+                                                    fontSize = 14.sp
+                                                )
+                                                if (esSeleccionado) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = null,
+                                                        tint = NootBookBlue,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.background(
+                                            if (esSeleccionado) NootBookBlue.copy(alpha = 0.1f) else Color.Transparent
+                                        ),
+                                        onClick = {
+                                            mostrarMenuOrden = false
+                                            viewModel.aplicarFiltros(filtros.copy(ordenSeleccionado = ordenOption))
+                                        }
+                                    )
+                                }
                             }
                         }
-                    )
+                    }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    items(
-                        items = uiState.listaNotas,
-                        key = { item -> item.nota.id }
-                    ) { item ->
-                        NotaCard(
-                            notaConLibro = item,
-                            onTickClick = { viewModel.incrementarLecturas(item) },
-                            onFavoritoClick = { viewModel.alternarFavorito(item) },
-                            onEditClick = { onEditarNotaClick(item.nota.id) },
-                            onDeleteClick = { viewModel.borrarNota(item.nota.id) },
-                            onResetLecturasClick = { viewModel.restablecerLecturas(item) }
+
+                if (uiState.listaNotas.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = 24.dp),
+                    ) {
+                        EmptyStateCard(
+                            icon = Icons.Outlined.Edit,
+                            title = if (hayFiltrosOBusqueda) {
+                                stringResource(R.string.biblio_sin_resultados)
+                            } else {
+                                stringResource(R.string.notas_vacias)
+                            },
+                            description = if (hayFiltrosOBusqueda) {
+                                stringResource(R.string.biblio_sin_resultados_desc)
+                            } else {
+                                stringResource(R.string.notas_vacias_desc)
+                            },
+                            buttonText = if (hayFiltrosOBusqueda) {
+                                stringResource(R.string.biblio_limpiar_filtros)
+                            } else {
+                                stringResource(R.string.home_escribir_nota)
+                            },
+                            onButtonClick = {
+                                if (hayFiltrosOBusqueda) {
+                                    viewModel.onBusquedaChanged("")
+                                    viewModel.restablecerFiltros()
+                                } else if (uiState.hayLibros) {
+                                    onAddNotaClick()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.notas_sin_libros_toast,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
                         )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        items(
+                            items = uiState.listaNotas,
+                            key = { item -> item.nota.id }
+                        ) { item ->
+                            NotaCard(
+                                notaConLibro = item,
+                                onTickClick = { viewModel.incrementarLecturas(item) },
+                                onFavoritoClick = { viewModel.alternarFavorito(item) },
+                                onEditClick = { onEditarNotaClick(item.nota.id) },
+                                onDeleteClick = { viewModel.borrarNota(item.nota.id) },
+                                onResetLecturasClick = { viewModel.restablecerLecturas(item) }
+                            )
+                        }
                     }
                 }
             }

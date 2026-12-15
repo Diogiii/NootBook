@@ -65,7 +65,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import eus.julen.nootbook.R
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -332,7 +334,7 @@ fun FichaLibroScreen(
             libro.sinopsis?.takeIf { it.isNotBlank() }?.let { sinopsis ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "SINOPSIS",
+                        text = stringResource(R.string.ficha_sinopsis),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = NootBookMuted,
@@ -349,7 +351,7 @@ fun FichaLibroScreen(
                         Text(
                             text = sinopsis,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = NootBookInk,
+                            color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 22.sp,
                             maxLines = if (sinopsisExpandida) Int.MAX_VALUE else 3,
                             overflow = TextOverflow.Ellipsis
@@ -357,7 +359,7 @@ fun FichaLibroScreen(
 
                         if (sinopsis.length > 120) {
                             Text(
-                                text = if (sinopsisExpandida) "Mostrar menos" else "Leer más...",
+                                text = if (sinopsisExpandida) stringResource(R.string.ficha_mostrar_menos) else stringResource(R.string.ficha_leer_mas),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = NootBookBlue
@@ -370,7 +372,7 @@ fun FichaLibroScreen(
             // RESEÑA / MI OPINIÓN
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "TU RESEÑA / OPINIÓN",
+                    text = stringResource(R.string.ficha_tu_resena),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = NootBookMuted,
@@ -383,7 +385,7 @@ fun FichaLibroScreen(
                         .fillMaxWidth()
                         .clickable { mostrarSheetValoracionYResena = true },
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = NootBookWhite),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
                 ) {
                     if (tieneResena) {
@@ -404,7 +406,7 @@ fun FichaLibroScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Tu opinión",
+                                    text = stringResource(R.string.ficha_tu_opinion),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = NootBookBlue
@@ -415,12 +417,12 @@ fun FichaLibroScreen(
                                 text = "“${libro.resena.orEmpty()}”",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontStyle = FontStyle.Italic,
-                                color = NootBookInk,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 22.sp
                             )
 
                             Text(
-                                text = "Pulsa para editar la reseña y valoración",
+                                text = stringResource(R.string.ficha_pulsa_editar_resena),
                                 fontSize = 11.sp,
                                 color = NootBookMuted
                             )
@@ -440,7 +442,7 @@ fun FichaLibroScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "¿Qué te ha parecido este libro? Pulsa para valorar y escribir tu opinión...",
+                                text = stringResource(R.string.ficha_resena_prompt),
                                 fontSize = 13.sp,
                                 color = NootBookMuted
                             )
@@ -455,7 +457,7 @@ fun FichaLibroScreen(
             // NOTAS DE ESTE LIBRO
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "NOTAS DE ESTE LIBRO",
+                    text = stringResource(R.string.ficha_notas_libro),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = NootBookMuted,
@@ -506,7 +508,7 @@ fun FichaLibroScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "VALORACIÓN Y OPINIÓN",
+                        text = stringResource(R.string.ficha_valoracion_opinion),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = NootBookMuted,
@@ -516,7 +518,7 @@ fun FichaLibroScreen(
                     IconButton(onClick = { mostrarSheetValoracionYResena = false }) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.btn_cancelar),
                             tint = NootBookMuted
                         )
                     }
@@ -526,7 +528,7 @@ fun FichaLibroScreen(
                     text = libro.titulo,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = NootBookInk,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -540,7 +542,7 @@ fun FichaLibroScreen(
                         text = if (estrellasVal > 0f) textoNumero else "-",
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = NootBookInk
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     SelectorValoracionEstrellas(
@@ -554,7 +556,7 @@ fun FichaLibroScreen(
                         text = obtenerTextoValoracion(estrellasVal),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = NootBookInk
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -569,7 +571,7 @@ fun FichaLibroScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "RESEÑA / OPINIÓN",
+                        text = stringResource(R.string.ficha_tu_resena),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = NootBookMuted
@@ -578,15 +580,15 @@ fun FichaLibroScreen(
                     OutlinedTextField(
                         value = textoResena,
                         onValueChange = { textoResena = it },
-                        placeholder = { Text("Escribe tu opinión sobre este libro...") },
+                        placeholder = { Text(stringResource(R.string.ficha_resena_prompt)) },
                         minLines = 3,
                         maxLines = 6,
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = NootBookBlue,
                             unfocusedBorderColor = NootBookMuted.copy(alpha = 0.4f),
-                            focusedContainerColor = NootBookPaper,
-                            unfocusedContainerColor = NootBookPaper
+                            focusedContainerColor = MaterialTheme.colorScheme.background,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.background
                         ),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -607,7 +609,7 @@ fun FichaLibroScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Limpiar", color = NootBookRed, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.btn_limpiar), color = NootBookRed, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -620,7 +622,7 @@ fun FichaLibroScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = NootBookBlue),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Guardar", color = NootBookWhite, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.btn_guardar), color = NootBookWhite, fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -36,6 +36,13 @@ data class FiltroBibliotecaState(
     val ordenSeleccionado: OrdenBibliotecaOption = OrdenBibliotecaOption.FECHA_LECTURA,
     val ordenAscendente: Boolean = false
 ) {
+    val tieneFiltrosAvanzadosActivos: Boolean
+        get() = valoracionSeleccionada != null ||
+                generosSeleccionados.isNotEmpty() ||
+                idiomasSeleccionados.isNotEmpty() ||
+                anosSeleccionados.isNotEmpty() ||
+                soloConNotas
+
     val totalFiltrosActivos: Int
         get() {
             var count = 0

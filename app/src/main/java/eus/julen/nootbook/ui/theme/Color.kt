@@ -36,11 +36,11 @@ val TagResumen = Color(0xFF2A6B68)       // Teal / Verde petróleo cálido
 val TagPensamiento = Color(0xFF384364)   // Azul pizarra / Índigo profundo
 val TagCita = Color(0xFFA24B36)          // Terracota / Rojo óxido
 val TagPregunta = Color(0xFF626831)      // Verde oliva / Musgo
-//val TagReflexion = Color(0xFF7A4A63)     // Ciruela empolvado (extra)
-//val TagVocabulario = Color(0xFFB5702A)   // Ocre / Ámbar cálido (extra)
+//val TagReflexion = Color(0xFF7A4A63)   // Ciruela empolvado (extra)
+//val TagVocabulario = Color(0xFFB5702A) // Ocre / Ámbar cálido (extra)
 
 // Variantes suaves/pasteles (para fondos de chips o badges sutiles)
-val TagResumenBg = Color(0xFFE8F3F2)
-val TagPensamientoBg = Color(0xFFECEFF5)
-val TagCitaBg = Color(0xFFFAF0EE)
-val TagPreguntaBg = Color(0xFFF1F3E9)
+//val TagResumenBg = Color(0xFFE8F3F2)
+//val TagPensamientoBg = Color(0xFFECEFF5)
+//val TagCitaBg = Color(0xFFFAF0EE)
+//val TagPreguntaBg = Color(0xFFF1F3E9)

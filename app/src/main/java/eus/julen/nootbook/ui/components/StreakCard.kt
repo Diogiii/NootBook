@@ -23,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import eus.julen.nootbook.R
 import eus.julen.nootbook.ui.theme.EstadoPausa
 import eus.julen.nootbook.ui.theme.EstadoPausaBg
 
@@ -56,7 +58,7 @@ fun StreakCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.LocalFireDepartment,
-                    contentDescription = "Racha de lectura",
+                    contentDescription = null,
                     tint = if (diasRacha > 0) EstadoPausa else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(26.dp)
                 )
@@ -71,9 +73,9 @@ fun StreakCard(
                 ) {
                     Text(
                         text = when (diasRacha) {
-                            0 -> "Sin racha activa"
-                            1 -> "1 día de racha"
-                            else -> "$diasRacha días seguidos"
+                            0 -> stringResource(R.string.streak_sin_racha)
+                            1 -> stringResource(R.string.streak_un_dia)
+                            else -> stringResource(R.string.streak_dias_seguidos, diasRacha)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
@@ -85,9 +87,9 @@ fun StreakCard(
 
                 Text(
                     text = when {
-                        leidoHoy -> "¡Excelente! Has leído hoy"
-                        diasRacha > 0 -> "Lee hoy para mantener tu racha"
-                        else -> "Registra una sesión hoy para empezar tu racha"
+                        leidoHoy -> stringResource(R.string.streak_leido_hoy)
+                        diasRacha > 0 -> stringResource(R.string.streak_manten_racha)
+                        else -> stringResource(R.string.streak_empieza_racha)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
