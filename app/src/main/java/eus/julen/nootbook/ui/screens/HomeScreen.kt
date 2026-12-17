@@ -379,7 +379,7 @@ fun HomeScreen(
                 mostrarSelectorLibro = false
                 libroParaEmpezar = null
             },
-            containerColor = NootBookWhite
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             val libroSeleccionado = libroParaEmpezar
 
@@ -391,10 +391,10 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Elige qué libro vas a leer",
+                        text = stringResource(R.string.home_dialog_elige_libro),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = NootBookInk
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     librosDisponibles.forEach { libro ->
@@ -402,7 +402,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(NootBookPaper)
+                                .background(MaterialTheme.colorScheme.background)
                                 .clickable {
                                     libroParaEmpezar = libro
                                     tipoProgresoElegido = TrackingMode.PAGES
@@ -415,7 +415,7 @@ fun HomeScreen(
                                 Text(
                                     text = libro.titulo,
                                     fontWeight = FontWeight.Bold,
-                                    color = NootBookInk,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -423,7 +423,7 @@ fun HomeScreen(
                                     Text(
                                         text = autor,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = NootBookMuted,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -433,7 +433,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.width(8.dp))
 
                             Text(
-                                text = "Elegir",
+                                text = stringResource(R.string.btn_elegir),
                                 color = NootBookBlue,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
@@ -457,15 +457,15 @@ fun HomeScreen(
                     ) {
                         Column {
                             Text(
-                                text = "¿Cómo quieres medir el progreso?",
+                                text = stringResource(R.string.home_dialog_medir_progreso),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = NootBookInk
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = libroSeleccionado.titulo,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = NootBookMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -473,7 +473,7 @@ fun HomeScreen(
 
                         TextButton(onClick = { libroParaEmpezar = null }) {
                             Text(
-                                text = "Cambiar",
+                                text = stringResource(R.string.btn_cambiar),
                                 color = NootBookBlue,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -484,12 +484,12 @@ fun HomeScreen(
                     val opcionesProgreso = listOf(
                         Triple(
                             TrackingMode.PAGES,
-                            "Por Páginas",
+                            stringResource(R.string.home_dialog_por_paginas),
                             "Hasta ${libroSeleccionado.totalPaginas ?: 0} págs."
                         ),
                         Triple(
                             TrackingMode.CHAPTERS,
-                            "Por Capítulos",
+                            stringResource(R.string.home_dialog_por_capitulos),
                             "Hasta ${libroSeleccionado.totalCapitulos ?: 0} caps."
                         )
                     )
@@ -505,12 +505,12 @@ fun HomeScreen(
                                     .weight(1f)
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(
-                                        if (seleccionado) NootBookBlue.copy(alpha = 0.1f)
-                                        else NootBookPaper
+                                        if (seleccionado) NootBookBlue.copy(alpha = 0.15f)
+                                        else MaterialTheme.colorScheme.background
                                     )
                                     .border(
                                         width = if (seleccionado) 1.5.dp else 1.dp,
-                                        color = if (seleccionado) NootBookBlue else NootBookMuted.copy(alpha = 0.3f),
+                                        color = if (seleccionado) NootBookBlue else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                                         shape = RoundedCornerShape(14.dp)
                                     )
                                     .clickable { tipoProgresoElegido = clave }
@@ -521,12 +521,12 @@ fun HomeScreen(
                                     text = tituloOpcion,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = if (seleccionado) NootBookBlue else NootBookInk
+                                    color = if (seleccionado) NootBookBlue else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = detalle,
                                     fontSize = 12.sp,
-                                    color = NootBookMuted
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -548,7 +548,7 @@ fun HomeScreen(
                             .height(48.dp)
                     ) {
                         Text(
-                            text = "Empezar a leer",
+                            text = stringResource(R.string.home_dialog_empezar_leer),
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
@@ -581,7 +581,7 @@ fun HomeScreen(
     if (mostrarDialogoEnBuscaDe) {
         ModalBottomSheet(
             onDismissRequest = { mostrarDialogoEnBuscaDe = false },
-            containerColor = NootBookWhite
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -592,7 +592,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "EN BUSCA DE",
+                    text = stringResource(R.string.home_en_busca_de).uppercase(),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = NootBookMuted,
@@ -600,16 +600,16 @@ fun HomeScreen(
                 )
 
                 Text(
-                    text = "Lista de deseos",
+                    text = stringResource(R.string.home_lista_deseos),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = NootBookInk
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
-                    text = "Próximamente podrás guardar y gestionar aquí la lista de libros que quieres conseguir.",
+                    text = stringResource(R.string.home_dialog_deseos_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NootBookMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
@@ -619,7 +619,7 @@ fun HomeScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Entendido", color = NootBookWhite)
+                    Text(stringResource(R.string.btn_entendido), color = NootBookWhite)
                 }
             }
         }

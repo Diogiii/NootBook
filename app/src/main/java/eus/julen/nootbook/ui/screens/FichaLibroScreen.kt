@@ -1,16 +1,20 @@
 package eus.julen.nootbook.ui.screens
 
+import android.R.attr.maxHeight
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -157,12 +161,18 @@ fun FichaLibroScreen(
 
     val estrellasActuales = libro.valoracion?.let { it / 2f }
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(NootBookBlue)
-            .verticalScroll(rememberScrollState())
     ) {
+        val totalScreenHeight = maxHeight
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
         // --- BLOQUE AZUL SUPERIOR (HERO) ---
         Column(
             modifier = Modifier
@@ -318,6 +328,7 @@ fun FichaLibroScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = (totalScreenHeight - 250.dp).coerceAtLeast(400.dp))
                 .clip(
                     RoundedCornerShape(
                         topStart = 28.dp,
@@ -482,6 +493,7 @@ fun FichaLibroScreen(
                 }
             }
         }
+    }
     }
 
     // --- BOTTOM SHEET UNIFICADO: VALORACIÓN Y RESEÑA ---
@@ -813,7 +825,7 @@ private fun FechasResumenCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = NootBookWhite),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         if (esTerminado) {
@@ -893,7 +905,7 @@ private fun ColumnaFechaItem(
                 text = etiqueta,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = NootBookMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false
             )
@@ -902,12 +914,12 @@ private fun ColumnaFechaItem(
                     modifier = Modifier
                         .size(2.dp)
                         .clip(CircleShape)
-                        .background(NootBookMuted)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 Text(
                     text = subtitulo,
                     fontSize = 12.sp,
-                    color = NootBookMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -917,7 +929,7 @@ private fun ColumnaFechaItem(
             text = valor,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = NootBookInk,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
     }
@@ -929,7 +941,7 @@ private fun DashedEscribirNotaCard(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(NootBookWhite)
+            .background(MaterialTheme.colorScheme.surface)
             .dashedBorder(
                 color = NootBookSage.copy(alpha = 0.8f),
                 strokeWidth = 1.5.dp,

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,7 +84,7 @@ fun AddOptionsPopup(
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = NootBookWhite,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 6.dp,
             modifier = modifier
                 .width(220.dp)
@@ -158,7 +159,7 @@ private fun PopupOptionRow(
 
         Text(
             text = title,
-            color = NootBookInk,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold
         )

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.StarHalf
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,8 +28,6 @@ import androidx.compose.ui.unit.dp
 import eus.julen.nootbook.ui.theme.NootBookGold
 import kotlin.math.roundToInt
 
-private val DefaultEmptyStarColor = Color(0xFFDDD6C8)
-
 @Composable
 fun SelectorValoracionEstrellas(
     valoracion: Float,
@@ -37,7 +36,7 @@ fun SelectorValoracionEstrellas(
     starSize: Dp = 38.dp,
     spaceBetween: Dp = 8.dp,
     activeColor: Color = NootBookGold,
-    inactiveColor: Color = DefaultEmptyStarColor
+    inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
 ) {
     var anchoTotalPx by remember { mutableFloatStateOf(0f) }
     val valoracionActual by rememberUpdatedState(valoracion)
@@ -99,7 +98,7 @@ fun EstrellaMediaInteractiva(
     llenado: Float,
     size: Dp = 38.dp,
     activeColor: Color = NootBookGold,
-    inactiveColor: Color = DefaultEmptyStarColor
+    inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
 ) {
     Box(modifier = Modifier.size(size)) {
         Icon(

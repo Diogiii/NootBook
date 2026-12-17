@@ -605,7 +605,7 @@ fun LibroGridItem(
             text = libro.titulo,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            color = NootBookInk,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -614,7 +614,7 @@ fun LibroGridItem(
             Text(
                 text = autor,
                 style = MaterialTheme.typography.bodySmall,
-                color = NootBookMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

@@ -21,9 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookLightBlue
-import eus.julen.nootbook.ui.theme.NootBookMuted
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 
@@ -38,10 +36,10 @@ fun EmptyStateCard(
     isOutlinedButton: Boolean = false,
     isHeroTheme: Boolean = false
 ) {
-    val borderColor = if (isHeroTheme) NootBookWhite.copy(alpha = 0.35f) else NootBookSage
-    val iconColor = if (isHeroTheme) NootBookLightBlue else NootBookMuted
-    val titleColor = if (isHeroTheme) NootBookWhite else NootBookInk
-    val descriptionColor = if (isHeroTheme) NootBookLightBlue else NootBookMuted
+    val borderColor = if (isHeroTheme) NootBookWhite.copy(alpha = 0.35f) else NootBookSage.copy(alpha = 0.8f)
+    val iconColor = if (isHeroTheme) NootBookLightBlue else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = if (isHeroTheme) NootBookWhite else MaterialTheme.colorScheme.onSurface
+    val descriptionColor = if (isHeroTheme) NootBookLightBlue else MaterialTheme.colorScheme.onSurfaceVariant
     val buttonContainerColor = if (isHeroTheme) NootBookWhite else NootBookBlue
     val buttonContentColor = if (isHeroTheme) NootBookBlue else NootBookWhite
 

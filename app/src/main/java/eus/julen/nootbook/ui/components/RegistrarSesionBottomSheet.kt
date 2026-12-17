@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -58,9 +59,7 @@ import eus.julen.nootbook.data.local.entity.TrackingMode
 import eus.julen.nootbook.ui.theme.EstadoTerminado
 import eus.julen.nootbook.ui.theme.EstadoTerminadoBg
 import eus.julen.nootbook.ui.theme.NootBookBlue
-import eus.julen.nootbook.ui.theme.NootBookInk
 import eus.julen.nootbook.ui.theme.NootBookMuted
-import eus.julen.nootbook.ui.theme.NootBookPaper
 import eus.julen.nootbook.ui.theme.NootBookSage
 import eus.julen.nootbook.ui.theme.NootBookWhite
 import kotlin.math.roundToInt
@@ -104,7 +103,7 @@ fun RegistrarSesionBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = NootBookWhite
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -143,7 +142,7 @@ fun RegistrarSesionBottomSheet(
                 text = libro.titulo,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = NootBookInk,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -172,14 +171,14 @@ fun RegistrarSesionBottomSheet(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(NootBookPaper)
+                        .background(MaterialTheme.colorScheme.background)
                         .clickable { actualizarValor(valorNumerico - 1) },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Remove,
                         contentDescription = "Restar 1",
-                        tint = NootBookInk
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -197,7 +196,7 @@ fun RegistrarSesionBottomSheet(
                     textStyle = MaterialTheme.typography.titleLarge.copy(
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
-                        color = NootBookInk
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -205,8 +204,8 @@ fun RegistrarSesionBottomSheet(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = NootBookBlue,
                         unfocusedBorderColor = NootBookMuted.copy(alpha = 0.4f),
-                        focusedContainerColor = NootBookWhite,
-                        unfocusedContainerColor = NootBookWhite
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
                     )
                 )
 
@@ -214,14 +213,14 @@ fun RegistrarSesionBottomSheet(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(NootBookPaper)
+                        .background(MaterialTheme.colorScheme.background)
                         .clickable { actualizarValor(valorNumerico + 1) },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Sumar 1",
-                        tint = NootBookInk
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -297,7 +296,7 @@ fun RegistrarSesionBottomSheet(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = NootBookPaper,
+                            containerColor = MaterialTheme.colorScheme.background,
                             labelColor = NootBookBlue
                         ),
                         shape = RoundedCornerShape(10.dp)
@@ -312,10 +311,10 @@ fun RegistrarSesionBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (marcarTerminado) EstadoTerminadoBg else NootBookPaper)
+                    .background(if (marcarTerminado) EstadoTerminadoBg else MaterialTheme.colorScheme.background)
                     .border(
                         width = 1.dp,
-                        color = if (marcarTerminado) EstadoTerminado.copy(alpha = 0.4f) else NootBookPaper,
+                        color = if (marcarTerminado) EstadoTerminado.copy(alpha = 0.4f) else Color.Transparent,
                         shape = RoundedCornerShape(12.dp)
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -345,7 +344,7 @@ fun RegistrarSesionBottomSheet(
                         text = "Marcar libro como terminado",
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
-                        color = if (marcarTerminado) EstadoTerminado else NootBookInk
+                        color = if (marcarTerminado) EstadoTerminado else MaterialTheme.colorScheme.onSurface
                     )
                 }
 

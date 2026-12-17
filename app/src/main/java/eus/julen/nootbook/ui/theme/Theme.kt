@@ -1,4 +1,3 @@
-
 package eus.julen.nootbook.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -40,16 +39,16 @@ private val DarkColorScheme = darkColorScheme(
     tertiary = Color(0xFFB7CDB5),
     onTertiary = Color(0xFF263B2A),
 
-    background = Color(0xFF202832),
-    onBackground = Color(0xFFE8EAF0),
+    background = Color(0xFF1B232D),
+    onBackground = Color(0xFFF4F6FA),
 
-    surface = Color(0xFF293440),
-    onSurface = Color(0xFFE8EAF0),
+    surface = Color(0xFF25303E),
+    onSurface = Color(0xFFF4F6FA),
 
     surfaceVariant = Color(0xFF3B4855),
-    onSurfaceVariant = Color(0xFFC2CBD4),
+    onSurfaceVariant = Color(0xFFC8D3E0),
 
-    outline = Color(0xFF778594)
+    outline = Color(0xFF576878)
 )
 
 @Composable

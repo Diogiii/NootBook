@@ -31,6 +31,7 @@ import eus.julen.nootbook.ui.screens.BibliotecaScreen
 import eus.julen.nootbook.ui.screens.FichaLibroScreen
 import eus.julen.nootbook.ui.screens.HomeScreen
 import eus.julen.nootbook.ui.screens.NotasScreen
+import eus.julen.nootbook.ui.screens.PerfilScreen
 
 object NootBookRoutes {
     const val HOME = "inicio"
@@ -55,12 +56,10 @@ fun AppNavigation(
     val backStackEntry = navController.currentBackStackEntryAsState().value
     val currentRoute = backStackEntry?.destination?.route ?: NootBookRoutes.HOME
 
-    val isMainScreen = currentRoute in setOf(
-        NootBookRoutes.HOME,
-        NootBookRoutes.NOTAS,
-        NootBookRoutes.BIBLIOTECA,
-        NootBookRoutes.PERFIL
-    )
+    val isMainScreen = currentRoute == NootBookRoutes.HOME ||
+            currentRoute == NootBookRoutes.NOTAS ||
+            currentRoute == NootBookRoutes.PERFIL ||
+            currentRoute.startsWith(NootBookRoutes.BIBLIOTECA)
 
     val isAddEditScreen = currentRoute.startsWith(NootBookRoutes.ADD_EDIT_LIBRO) ||
             currentRoute.startsWith(NootBookRoutes.ADD_EDIT_NOTA)
@@ -73,10 +72,10 @@ fun AppNavigation(
         else -> TopBarType.SECONDARY
     }
 
-    val selectedTab = when (currentRoute) {
-        NootBookRoutes.NOTAS -> NootBookTab.Notas
-        NootBookRoutes.BIBLIOTECA -> NootBookTab.Biblioteca
-        NootBookRoutes.PERFIL -> NootBookTab.Perfil
+    val selectedTab = when {
+        currentRoute == NootBookRoutes.NOTAS -> NootBookTab.Notas
+        currentRoute.startsWith(NootBookRoutes.BIBLIOTECA) -> NootBookTab.Biblioteca
+        currentRoute == NootBookRoutes.PERFIL -> NootBookTab.Perfil
         else -> NootBookTab.Home
     }
 
@@ -86,7 +85,7 @@ fun AppNavigation(
     val title = when {
         currentRoute == NootBookRoutes.HOME -> "NootBook"
         currentRoute == NootBookRoutes.NOTAS -> "Notas"
-        currentRoute == NootBookRoutes.BIBLIOTECA -> "Biblioteca"
+        currentRoute.startsWith(NootBookRoutes.BIBLIOTECA) -> "Biblioteca"
         currentRoute == NootBookRoutes.PERFIL -> "Perfil"
         currentRoute.startsWith(NootBookRoutes.ADD_EDIT_LIBRO) ->
             if (editLibroId > 0) "Editar Libro" else "Nuevo Libro"
@@ -96,6 +95,7 @@ fun AppNavigation(
     }
 
     Scaffold(
+        modifier = modifier,
         topBar = {
             if (isAddEditScreen) {
                 TopBar(
@@ -186,10 +186,9 @@ fun AppNavigation(
                         navController.navigate("${NootBookRoutes.FICHA_LIBRO}/$libroId")
                     },
                     onIrAPendientesClick = {
-                        navController.navigate(NootBookRoutes.BIBLIOTECA) {
+                        navController.navigate("${NootBookRoutes.BIBLIOTECA}?estado=PENDIENTE") {
                             popUpTo(NootBookRoutes.HOME) { saveState = true }
                             launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 )
@@ -209,7 +208,15 @@ fun AppNavigation(
                 )
             }
 
-            composable(NootBookRoutes.BIBLIOTECA) {
+            composable(
+                route = "${NootBookRoutes.BIBLIOTECA}?estado={estado}",
+                arguments = listOf(
+                    navArgument("estado") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) {
                 BibliotecaScreen(
                     onLibroClick = { libroId ->
                         navController.navigate("${NootBookRoutes.FICHA_LIBRO}/$libroId")
@@ -221,7 +228,7 @@ fun AppNavigation(
             }
 
             composable(NootBookRoutes.PERFIL) {
-                eus.julen.nootbook.ui.screens.PerfilScreen(
+                PerfilScreen(
                     isDarkMode = isDarkMode,
                     onToggleDarkMode = onToggleDarkMode,
                     onLibroClick = { libroId ->
